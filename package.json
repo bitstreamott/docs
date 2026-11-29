@@ -1,0 +1,21 @@
+{
+  "name": "bitstream-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare-docs": "node scripts/prepare.mjs",
+    "docs:dev": "node scripts/prepare.mjs && vitepress dev",
+    "docs:build": "node scripts/prepare.mjs && vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "mermaid": "11.17.2",
+    "vitepress": "1.6.4",
+    "vitepress-plugin-mermaid": "2.0.17",
+    "vue": "3.5.44"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "packageManager": "pnpm@12.14.0"
+}

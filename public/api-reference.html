@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bitstream admin API</title>
+    <link rel="icon" type="image/svg+xml" href="logo-mark.svg" />
+    <style>
+      body { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- Pinned on purpose. Bump the version here and check the page before you publish. -->
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.76.4/dist/browser/standalone.js"></script>
+    <script>
+      // Bitstream colors on top of Scalar's default theme (same tokens as the panel).
+      var customCss = [
+        '.light-mode {',
+        '  --scalar-background-1: oklch(0.974 0.014 92);',
+        '  --scalar-background-2: oklch(0.955 0.018 92);',
+        '  --scalar-background-3: oklch(0.938 0.02 100);',
+        '  --scalar-color-1: oklch(0.23 0.03 160);',
+        '  --scalar-color-2: oklch(0.46 0.025 150);',
+        '  --scalar-color-accent: oklch(0.41 0.088 158);',
+        '  --scalar-background-accent: oklch(0.41 0.088 158 / 12%);',
+        '  --scalar-border-color: oklch(0.885 0.018 95);',
+        '}',
+        '.dark-mode {',
+        '  --scalar-background-1: oklch(0.175 0.022 163);',
+        '  --scalar-background-2: oklch(0.205 0.024 163);',
+        '  --scalar-background-3: oklch(0.25 0.026 163);',
+        '  --scalar-color-1: oklch(0.95 0.02 92);',
+        '  --scalar-color-2: oklch(0.74 0.025 110);',
+        '  --scalar-color-accent: oklch(0.8 0.12 152);',
+        '  --scalar-background-accent: oklch(0.8 0.12 152 / 14%);',
+        '  --scalar-border-color: oklch(0.95 0.02 92 / 11%);',
+        '}',
+      ].join('\n')
+      var theme = new URLSearchParams(location.search).get('theme') === 'dark' ? 'dark' : 'light'
+      Scalar.createApiReference('#app', {
+        url: 'openapi/admin.yaml',
+        darkMode: theme === 'dark',
+        forceDarkModeState: theme,
+        hideDarkModeToggle: true,
+        showDeveloperTools: 'never',
+        agent: { disabled: true },
+        customCss: customCss,
+      })
+    </script>
+  </body>
+</html>
