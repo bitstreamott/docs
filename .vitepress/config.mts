@@ -122,7 +122,7 @@ export default withMermaid(
     lastUpdated: true,
     // README.md explains how to work on this site; it is not a page.
     // reviews/ holds working notes with raw HTML-like text; not built as pages.
-    srcExclude: ['README.md', 'reviews/**'],
+    srcExclude: ['README.md', 'README.*.md', 'reviews/**'],
     // head is not rewritten by VitePress, so it gets the base by hand.
     head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo-mark.svg` }]],
     themeConfig: {
