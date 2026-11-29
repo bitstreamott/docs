@@ -141,7 +141,7 @@ The platform's license server. Panel owners never run it. Flags: `-config <file>
 
 | Where | What it does |
 |---|---|
-| setting `license.server_url` | License server the panel talks to. Empty: the address built into `bs-control`. |
+| License server | Always `https://license.bitstreamott.com`. It is fixed in `bs-control` and cannot be changed. |
 | `BS_LICENSE_SKIP=1` | Setup finishes without a license and the panel never registers. For test labs only. See [Free, with a license](/explanation/licensing). |
 | `BS_ALLOW_SHARED_HOST=1` | A second node or a panel proxy may enroll on a machine that already has one. Only a log warning. For test rigs only, never production. See [One node per machine](/explanation/one-node-per-machine). |
 
