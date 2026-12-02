@@ -76,15 +76,16 @@ Deixe essa janela aberta e acesse `http://127.0.0.1:8080/setup` no navegador. Pe
 
 Cada passo de instalação mostra o que está fazendo, linha por linha. Se um passo falhar, as últimas linhas dizem o motivo, e **Tentar de novo** roda outra vez. Todo passo pode ser repetido sem risco.
 
-1. **Boas-vindas.** Digite o código de instalação, se a tela pedir.
-2. **Banco de dados.** Escolha onde ficam seus dados. **Instalar aqui** coloca PostgreSQL e Redis neste servidor, ajustados para a memória dele, com senhas que só o painel conhece. **Usar meu próprio** conecta um PostgreSQL ou Redis gerenciado (veja [Postgres e Redis externos](/guides/external-database)). Clique em **Instalar agora**. Leva de 2 a 5 minutos. O painel reinicia no fim e a página continua sozinha.
-3. **Conta de administrador.** Escolha um usuário e uma senha de pelo menos 10 caracteres. Uma frase curta funciona bem.
-4. **Idioma e fuso horário.** Inglês, português (Brasil) ou espanhol, e o seu fuso.
-5. **Nome do serviço.** Os clientes veem esse nome nos apps e nas playlists.
-6. **Primeiro servidor.** Escolha **Usar este servidor** e clique em **Instalar streaming aqui**. Ele instala o ffmpeg e o `bs-node` nesta máquina. Escolha **Adicionar um servidor depois** se os canais vão rodar em outras máquinas.
-7. **Segurança.** **Ligar o firewall** fecha todas as portas que o Bitstream não usa. Sua porta SSH fica aberta antes de tudo, então você não fica trancado do lado de fora. Escolha **Agora não** se o seu provedor já filtra o tráfego.
-8. **Cloudflare.** Cole o token e clique em **Carregar meus domínios**. Escolha o domínio e o endereço do painel, por exemplo `painel` para `painel.exemplo.com`. Deixe **Usar o proxy da Cloudflare para o painel** ligado. Se quiser um endereço separado para o streaming, preencha **Endereço de streaming**, por exemplo `tv`. Deixe o proxy dele desligado: o proxy da Cloudflare não é feito para vídeo na maioria dos planos. Confira o IP público que o assistente achou e clique em **Testar conexão**. **Concluir** só liga quando o teste passa.
-9. **Pronto.** Você já entrou. O painel agora abre em `https://painel.exemplo.com`. O certificado HTTPS sai em segundo plano e leva alguns minutos. Clique em **Abrir o painel**.
+1. **Idioma e fuso horário.** Inglês, espanhol ou português (Brasil), e o seu fuso. O resto do assistente segue o idioma escolhido.
+2. **Boas-vindas.** Digite o código de instalação, se a tela pedir.
+3. **Teste do servidor.** Clique em **Testar este servidor**. Ele confere a CPU, a memória, o disco e a placa de rede, e mede a velocidade com a Cloudflare por uns 20 segundos. Você vê quantos espectadores e canais este servidor aguenta, a 3 Mb/s por espectador. Nada é instalado ainda.
+4. **Banco de dados.** Escolha onde ficam seus dados. **Instalar aqui** coloca PostgreSQL e Redis neste servidor, ajustados para a memória dele, com senhas que só o painel conhece. **Usar meu próprio** conecta um PostgreSQL ou Redis gerenciado (veja [Postgres e Redis externos](/guides/external-database)). Clique em **Instalar agora**. Leva de 2 a 5 minutos. O painel reinicia no fim e a página continua sozinha.
+5. **Conta de administrador.** Escolha um usuário e uma senha de pelo menos 10 caracteres. Uma frase curta funciona bem.
+6. **Nome do serviço.** Os clientes veem esse nome nos apps e nas playlists.
+7. **Primeiro servidor.** Escolha **Usar este servidor** e clique em **Instalar streaming aqui**. Ele instala o ffmpeg e o `bs-node` nesta máquina. Escolha **Adicionar um servidor depois** se os canais vão rodar em outras máquinas.
+8. **Segurança.** **Ligar o firewall** fecha todas as portas que o Bitstream não usa. Sua porta SSH fica aberta antes de tudo, então você não fica trancado do lado de fora. Escolha **Agora não** se o seu provedor já filtra o tráfego.
+9. **Cloudflare.** Cole o token e clique em **Carregar meus domínios**. Escolha o domínio e o endereço do painel, por exemplo `painel` para `painel.exemplo.com`. Deixe **Usar o proxy da Cloudflare para o painel** ligado. Se quiser um endereço separado para o streaming, preencha **Endereço de streaming**, por exemplo `tv`. Deixe o proxy dele desligado: o proxy da Cloudflare não é feito para vídeo na maioria dos planos. Confira o IP público que o assistente achou e clique em **Testar conexão**. **Concluir** só liga quando o teste passa.
+10. **Pronto.** Você já entrou. O painel agora abre em `https://painel.exemplo.com`. O certificado HTTPS sai em segundo plano e leva alguns minutos. Clique em **Abrir o painel**.
 
 Para ver o que o ajudante fez, no servidor:
 

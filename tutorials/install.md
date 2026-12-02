@@ -76,15 +76,16 @@ Keep that window open and go to `http://127.0.0.1:8080/setup` in your browser. T
 
 Each install step shows what it is doing, line by line. If a step fails, the last lines tell you why, and **Try again** runs it again. Every step is safe to repeat.
 
-1. **Welcome.** Type the setup code if the screen asks for it.
-2. **Database.** Pick where your data lives. **Install it here** puts PostgreSQL and Redis on this server, tuned for its memory, with passwords that only the panel knows. **Use my own** connects a managed PostgreSQL or Redis instead (see [External Postgres and Redis](/guides/external-database)). Click **Install now**. It takes 2 to 5 minutes. The panel restarts at the end and the page carries on by itself.
-3. **Admin account.** Pick a username and a password of at least 10 characters. A short sentence works well.
-4. **Language and time zone.** English, Portuguese (Brazil) or Spanish, and your time zone.
-5. **Service name.** Clients see it in their apps and playlists.
-6. **First server.** Pick **Use this server** and click **Install streaming here**. It installs ffmpeg and `bs-node` on this machine. Pick **Add a server later** if channels will run on other machines.
-7. **Security.** **Turn on the firewall** closes every port Bitstream does not use. Your SSH port stays open first, so you do not lock yourself out. Pick **Not now** if your provider already filters traffic.
-8. **Cloudflare.** Paste the token and click **Load my domains**. Pick your domain and the panel address, for example `painel` for `painel.example.com`. Keep **Use the Cloudflare proxy for the panel** on. If you want a separate address for streaming, fill in **Streaming address**, for example `tv`. Leave its proxy off: the Cloudflare proxy is not meant for video on most plans. Check the public IP the wizard found, then click **Test connection**. **Finish setup** turns on only when the test passes.
-9. **Done.** You are already signed in. The panel now opens at `https://painel.example.com`. The HTTPS certificate is issued in the background, which takes a few minutes. Click **Open the panel**.
+1. **Language and time zone.** English, Spanish or Portuguese (Brazil), and your time zone. The rest of the wizard follows the language you pick.
+2. **Welcome.** Type the setup code if the screen asks for it.
+3. **Server test.** Click **Test this server**. It checks the CPU, memory, disk and network card, then measures the speed with Cloudflare for about 20 seconds. You see how many viewers and channels this server can take, at 3 Mb/s per viewer. Nothing is installed yet.
+4. **Database.** Pick where your data lives. **Install it here** puts PostgreSQL and Redis on this server, tuned for its memory, with passwords that only the panel knows. **Use my own** connects a managed PostgreSQL or Redis instead (see [External Postgres and Redis](/guides/external-database)). Click **Install now**. It takes 2 to 5 minutes. The panel restarts at the end and the page carries on by itself.
+5. **Admin account.** Pick a username and a password of at least 10 characters. A short sentence works well.
+6. **Service name.** Clients see it in their apps and playlists.
+7. **First server.** Pick **Use this server** and click **Install streaming here**. It installs ffmpeg and `bs-node` on this machine. Pick **Add a server later** if channels will run on other machines.
+8. **Security.** **Turn on the firewall** closes every port Bitstream does not use. Your SSH port stays open first, so you do not lock yourself out. Pick **Not now** if your provider already filters traffic.
+9. **Cloudflare.** Paste the token and click **Load my domains**. Pick your domain and the panel address, for example `painel` for `painel.example.com`. Keep **Use the Cloudflare proxy for the panel** on. If you want a separate address for streaming, fill in **Streaming address**, for example `tv`. Leave its proxy off: the Cloudflare proxy is not meant for video on most plans. Check the public IP the wizard found, then click **Test connection**. **Finish setup** turns on only when the test passes.
+10. **Done.** You are already signed in. The panel now opens at `https://painel.example.com`. The HTTPS certificate is issued in the background, which takes a few minutes. Click **Open the panel**.
 
 To see what the helper did, on the server:
 
