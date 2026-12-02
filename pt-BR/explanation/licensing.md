@@ -48,6 +48,3 @@ Abra **Licença** no menu (ou **Configurações > Licença**). Ela mostra a chav
 
 Os **planos** (pacotes) do painel são o que os revendedores vendem aos clientes: uma duração, um preço em créditos e um conjunto de bouquets. Eles não têm nada a ver com a licença do Bitstream. Veja [Categorias, bouquets e planos](/guides/bouquets-plans) (em inglês).
 
-## Laboratórios de teste
-
-`BS_LICENSE_SKIP=1` no `bs-control` deixa o assistente terminar sem licença, e o painel nunca se registra. Use só em testes automáticos e laboratórios sem internet. Veja a [configuração](/reference/configuration#license-on-the-control) (em inglês).

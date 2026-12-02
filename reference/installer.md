@@ -121,7 +121,6 @@ Two variables on the control process exist **for test labs only**. Put them in `
 
 | Variable | Effect |
 | --- | --- |
-| `BS_LICENSE_SKIP=1` | The wizard can finish without activating the free license, and the panel never registers. For automated tests and offline labs. Never on a real server. |
 | `BS_SETUP_SKIP_CLOUDFLARE=1` | The wizard can finish without Cloudflare. The panel keeps the address you opened it on, with no DNS records and no certificate. For automated tests and offline dev. Never on a real server. |
 | `BS_CLOUDFLARE_API_URL` | Sends every Cloudflare API call to this URL instead of `https://api.cloudflare.com/client/v4`. For a fake Cloudflare server in tests. |
 

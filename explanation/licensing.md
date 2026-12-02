@@ -50,10 +50,6 @@ With the API: `GET /api/v1/license` and `POST /api/v1/license/activate` (scope `
 
 The **plans** (packages) in the panel are what resellers sell to their clients: a duration, a price in credits and a set of bouquets. They have nothing to do with the Bitstream license. See [Categories, bouquets and plans](/guides/bouquets-plans).
 
-## Test labs
-
-`BS_LICENSE_SKIP=1` on `bs-control` lets the wizard finish without a license, and the panel never registers. Use it only for automated tests and offline labs. See [configuration](/reference/configuration#license-on-the-control).
-
 ## For the platform
 
 The license server is `bs-license` (`sudo ./deploy/install.sh --role license`). Its admin API issues, lists, revokes and restores keys. See `core/internal/license/README.md` and [configuration](/reference/configuration#bs-license).
