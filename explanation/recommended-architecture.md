@@ -18,7 +18,7 @@ Bitstream runs on one server or on many. This page says what to put where, and w
 ### Small: one server
 
 ```
-sudo ./install.sh --role both     # test lab only
+sudo ./deploy/bs-provision.sh --role both     # test lab only
 ```
 
 Control, node, Postgres and Redis on one machine. Good to learn and to test. Not for paying customers: a traffic spike on the node slows the panel, and one disk failure takes everything.
@@ -26,8 +26,8 @@ Control, node, Postgres and Redis on one machine. Good to learn and to test. Not
 ### Medium: control plus nodes (recommended start)
 
 ```
-sudo ./install.sh --role control                                    # main server
-sudo ./install.sh --node --join <token> --control https://api.example.com:8443   # each node
+sudo ./deploy/bs-provision.sh --role control                                    # main server
+sudo ./deploy/bs-provision.sh --node --join <token> --control https://api.example.com:8443   # each node
 ```
 
 One control server with local Postgres and Redis, and one or more node servers. This is the default we recommend. Back up the control with the built-in backups.

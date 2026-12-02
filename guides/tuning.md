@@ -69,7 +69,7 @@ curl -s -X PATCH $PANEL/settings/streaming \
 The installer can put a systemd memory limit on `bs-control` and `bs-node`:
 
 ```bash
-sudo ./deploy/install.sh --role both --memory-max 4G
+sudo ./deploy/bs-provision.sh --role both --memory-max 4G
 ```
 
 It writes a drop-in such as `/etc/systemd/system/bs-node.service.d/memory.conf`. Keep the limit above `node_buffer_mb` plus some room for ffmpeg.

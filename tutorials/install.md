@@ -27,68 +27,27 @@ Do this first, so the wizard does not wait for you.
 
 The wizard stores the token encrypted. It uses it to create the DNS records for the panel and to get the HTTPS certificate.
 
-## 1. Get the installer
+## 1. Run the installer
 
-The installer downloads the binaries and the web panel from the [GitHub Releases](https://github.com/bitstreamott/bitstream/releases) of bitstreamott/bitstream and checks each file against the release `SHA256SUMS`.
-
-Connect to the server and get the script:
+The installer is small on purpose. It downloads the release from the [GitHub Releases](https://github.com/bitstreamott/bitstream/releases) of bitstreamott/bitstream, checks each file against the release `SHA256SUMS` and starts the panel in setup mode. Everything else is chosen in the wizard.
 
 ```bash
 ssh root@your-server
-curl -fsSLO https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh
-chmod +x install.sh
+curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | sudo bash
 ```
 
-To see what it will download, without changing anything:
+It has only two options. `--version v1.2.0` installs a given release instead of the latest. `--dry-run` shows what it would download and do, and changes nothing:
 
 ```bash
-./install.sh --dry-run --role both
+curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | bash -s -- --dry-run
 ```
 
-## 2. Run the installer
-
-Run the installer with the `both` role. That means control and node on this machine:
-
-```bash
-sudo ./install.sh --role both
-```
-
-It installs the latest release. Add `--version v1.2.0` for a given one. The installer prints each step. It:
-
-1. Creates one system user per service (`bs-control`, `bs-node`) in the shared group `bitstream`, and the folders under `/opt/bitstream` (`bin`, `etc`, `data`, `logs`). Each service owns its own data folder and config file, so the node cannot read the control's keys.
-2. Writes kernel settings for many long-lived connections to `/etc/sysctl.d/90-bitstream.conf` and turns on BBR.
-3. Installs PostgreSQL 16 (or reuses the one you have) and sizes it for your RAM.
-4. Installs Redis, binds it to `127.0.0.1`, sets a password and turns off persistence.
-5. Installs the default ffmpeg builds (8.1 and latest) to `/opt/bitstream/ffmpeg/` and checks their checksums.
-6. Writes the config files `/opt/bitstream/etc/control.env` and `node.env`.
-7. Installs the systemd units and starts `bs-control` and `bs-node`.
-8. Opens the firewall ports and enables ufw. Your SSH port is allowed first, so you do not lock yourself out.
-9. Prints the panel address and a one-time setup code.
-
-You can run the installer again at any time. It keeps your passwords and secrets and only changes what is different.
-
-::: warning Firewall
-The installer enables ufw by default. If you manage the firewall yourself, add `--firewall rules` (add the rules, do not enable ufw) or `--firewall off`. All options are in the [installer reference](/reference/installer).
-:::
-
-## 3. Check that it runs
-
-```bash
-systemctl status bs-control bs-node
-journalctl -u bs-control -f
-```
-
-You should see `http listening` with the address `:8080`, and a line that starts with `setup pending`. That line comes back on every start until you finish the wizard, and it names the file that holds the setup code. Press Ctrl+C to stop following the log.
-
-`bs-node` is running too, but it is not connected yet. It waits for the wizard, which hands it a one-time join token.
-
-## 4. Open the setup wizard
-
-The end of the installer output looks like this:
+At the end it prints the panel address and a one-time setup code:
 
 ```
-   Open the setup wizard:  http://203.0.113.10:8080/setup
-   One-time setup code:    7KQM-2XPD
+==> Bitstream v1.2.0 is installed. Finish in the panel:
+   Open:        http://203.0.113.10:8080/setup
+   Setup code:  7KQM-2XPD
 ```
 
 If you lose it, the code is also in a file:
@@ -96,6 +55,10 @@ If you lose it, the code is also in a file:
 ```bash
 cat /opt/bitstream/data/control/setup.code
 ```
+
+Two services run now: `bs-control`, the panel in setup mode, and `bs-setupd`, a small helper that runs as root and does the install steps you pick in the wizard. The helper only takes orders from the panel on this machine, and it stops taking any once setup is done.
+
+## 2. Open the setup wizard
 
 You can open the wizard in two ways.
 
@@ -109,17 +72,27 @@ Keep that window open and go to `http://127.0.0.1:8080/setup` in your browser. T
 
 **Straight to the server.** Open the address the installer printed and type the setup code on the first screen. The wizard checks the code before you go on. Do this only on a test server, or once HTTPS is set up.
 
-The wizard has seven short steps:
+## 3. Follow the wizard
 
-1. **Welcome.** Type the setup code if the screen asks for it. If the database, Redis or the master key has a problem, the screen tells you here.
-2. **Admin account.** Pick a username and a password of at least 10 characters. A short sentence works well.
-3. **Language and time zone.** English, Portuguese (Brazil) or Spanish, and your time zone.
-4. **Service name.** Clients see it in their apps and playlists.
-5. **First server.** Pick **Use this server**.
-6. **Cloudflare.** Paste the token and click **Load my domains**. Pick your domain and the panel address, for example `painel` for `painel.example.com`. Keep **Use the Cloudflare proxy for the panel** on. If you want a separate address for streaming, fill in **Streaming address**, for example `tv`. Leave its proxy off: the Cloudflare proxy is not meant for video on most plans. Check the public IP the wizard found, then click **Test connection**. **Finish setup** turns on only when the test passes. If it fails, the field in red says what to fix, for example a missing permission on the token.
-7. **Done.** You are already signed in. The panel now opens at `https://painel.example.com`. The HTTPS certificate is issued in the background, which takes a few minutes. The done screen and **Settings** show its progress. Click **Open the panel**.
+Each install step shows what it is doing, line by line. If a step fails, the last lines tell you why, and **Try again** runs it again. Every step is safe to repeat.
 
-## 5. Check the node
+1. **Welcome.** Type the setup code if the screen asks for it.
+2. **Database.** Pick where your data lives. **Install it here** puts PostgreSQL and Redis on this server, tuned for its memory, with passwords that only the panel knows. **Use my own** connects a managed PostgreSQL or Redis instead (see [External Postgres and Redis](/guides/external-database)). Click **Install now**. It takes 2 to 5 minutes. The panel restarts at the end and the page carries on by itself.
+3. **Admin account.** Pick a username and a password of at least 10 characters. A short sentence works well.
+4. **Language and time zone.** English, Portuguese (Brazil) or Spanish, and your time zone.
+5. **Service name.** Clients see it in their apps and playlists.
+6. **First server.** Pick **Use this server** and click **Install streaming here**. It installs ffmpeg and `bs-node` on this machine. Pick **Add a server later** if channels will run on other machines.
+7. **Security.** **Turn on the firewall** closes every port Bitstream does not use. Your SSH port stays open first, so you do not lock yourself out. Pick **Not now** if your provider already filters traffic.
+8. **Cloudflare.** Paste the token and click **Load my domains**. Pick your domain and the panel address, for example `painel` for `painel.example.com`. Keep **Use the Cloudflare proxy for the panel** on. If you want a separate address for streaming, fill in **Streaming address**, for example `tv`. Leave its proxy off: the Cloudflare proxy is not meant for video on most plans. Check the public IP the wizard found, then click **Test connection**. **Finish setup** turns on only when the test passes.
+9. **Done.** You are already signed in. The panel now opens at `https://painel.example.com`. The HTTPS certificate is issued in the background, which takes a few minutes. Click **Open the panel**.
+
+To see what the helper did, on the server:
+
+```bash
+journalctl -u bs-setupd -n 50
+```
+
+## 4. Check the node
 
 Open **Nodes** in the menu. Your server shows up there within a minute, with its CPU and memory. On the server you can also check the log:
 
@@ -133,7 +106,7 @@ Look for the line `enrolled`.
 When you finished the wizard, `bs-control` wrote a single-use join token, valid for 60 minutes, to `/opt/bitstream/data/join/local.token`. `bs-node` was waiting for that file. It enrolled over `https://127.0.0.1:8443`, checked the control's certificate and deleted the file. A node that enrolls over loopback gets the `proxy` delivery mode, so viewers reach it through the panel address. With a streaming address it gets that address and the `redirect` mode, so viewers go straight to it. To add more machines, see [Add a node](/guides/add-node).
 :::
 
-## 6. Your free license
+## 5. Your free license
 
 When you finished the wizard, the panel activated its free license. Bitstream has no limits: add as many lines, channels and servers as you like. The panel checks in once a day. If the license server is offline, nothing stops. Open **License** in the menu to see the key and the last check. See [Free, with a license](/explanation/licensing).
 

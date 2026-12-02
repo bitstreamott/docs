@@ -1,22 +1,40 @@
-# install.sh options
+# Installer
 
-`deploy/install.sh` installs or updates Bitstream on Ubuntu 22.04, Ubuntu 24.04 or Debian 12 (amd64 or arm64). Run it as root. It downloads the binaries, the web panel and the deploy files from the [GitHub Releases](https://github.com/bitstreamott/bitstream/releases) of bitstreamott/bitstream (the latest, or `--version`) and checks each file against the release `SHA256SUMS`.
+## install.sh
 
-It is safe to run again. Secrets are kept, configs are updated in place, and an existing PostgreSQL, Redis or ffmpeg install is reused.
-
-## Examples
+`deploy/install.sh` is the one command a person runs. It works on Ubuntu 22.04, Ubuntu 24.04 or Debian 12 (amd64 or arm64), as root.
 
 ```bash
-sudo ./deploy/install.sh --role both              # control + node on one host
-sudo ./deploy/install.sh --role both --firewall rules   # add ufw rules, do not turn ufw on
-sudo ./deploy/install.sh --role control
-sudo ./deploy/install.sh --node --join <token> --control https://panel.example.com:8443
-sudo ./deploy/install.sh --role license           # platform license server (not for panel owners)
-curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | sudo bash -s -- --role both
-./deploy/install.sh --dry-run --version v1.2.0   # print the asset URLs it would fetch, change nothing
+curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | sudo bash
 ```
 
-## Options
+| Option | What it does |
+|---|---|
+| `--version TAG` | Release to install, like `v1.2.0`. Default: the latest release. |
+| `--dry-run` | Show what it would download and do, and change nothing. Needs no root. |
+| `-h`, `--help` | Show the help. |
+
+On a new server it downloads the release, checks each file against `SHA256SUMS`, keeps the whole release in `/opt/bitstream/dist`, and starts two services:
+
+- `bs-control` in setup mode (`BS_SETUP_MODE=1` in `control.env`). It has no database yet and serves only the setup wizard on port 8080.
+- `bs-setupd`, the setup helper. It runs as root and listens on `/run/bitstream/setupd.sock`, which only the `bs-control` user can use. It runs the install steps the wizard asks for (database and Redis, streaming on this server, firewall) with `bs-provision.sh` below, and streams the output to the wizard. After setup it refuses every request.
+
+On a server that is already set up, it updates Bitstream: same role, same firewall choice, nothing else changes.
+
+## bs-provision.sh
+
+`deploy/bs-provision.sh` does the real work. The setup helper and the panel's **Add server** run it for you, so you rarely need it by hand. It is in `/opt/bitstream/dist/deploy` after install, and in the `bitstream-deploy.tar.gz` release asset. It is safe to run again: secrets are kept, configs are updated in place, and an existing PostgreSQL, Redis or ffmpeg install is reused. Database and Redis passwords for an external server come from the environment (`PROVISION_DB_URL`, `PROVISION_DB_DIRECT_URL`, `PROVISION_REDIS_PASSWORD`) or from the options below.
+
+### Examples
+
+```bash
+sudo ./deploy/bs-provision.sh --role control
+sudo ./deploy/bs-provision.sh --node --join <token> --control https://panel.example.com:8443
+sudo ./deploy/bs-provision.sh --role both --firewall rules   # add ufw rules, do not turn ufw on
+sudo ./deploy/bs-provision.sh --role license           # platform license server (not for panel owners)
+```
+
+### Options
 
 | Option | What it does |
 |---|---|

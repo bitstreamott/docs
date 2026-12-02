@@ -52,4 +52,4 @@ The **plans** (packages) in the panel are what resellers sell to their clients: 
 
 ## For the platform
 
-The license server is `bs-license` (`sudo ./deploy/install.sh --role license`). Its admin API issues, lists, revokes and restores keys. See `core/internal/license/README.md` and [configuration](/reference/configuration#bs-license).
+The license server is `bs-license` (`sudo ./deploy/bs-provision.sh --role license`). Its admin API issues, lists, revokes and restores keys. See `core/internal/license/README.md` and [configuration](/reference/configuration#bs-license).

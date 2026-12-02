@@ -7,7 +7,7 @@ By default the installer puts PostgreSQL and Redis on the control server. You ca
 Needs PostgreSQL 14 or newer. Keep it close: above about 20 ms per round trip the panel feels slow, and the control logs a warning.
 
 ```bash
-sudo ./install.sh --role control \
+sudo ./deploy/bs-provision.sh --role control \
   --db-url 'postgres://bitstream:PASSWORD@db.example.com:5432/bitstream?sslmode=verify-full' \
   --db-ca /etc/bitstream/pg-ca.pem
 ```

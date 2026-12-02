@@ -27,101 +27,72 @@ Faça isso antes, para o assistente não ficar esperando você.
 
 O assistente guarda o token criptografado. Ele usa o token para criar os registros DNS do painel e para pegar o certificado HTTPS.
 
-## 1. Pegue o instalador
+## 1. Rode o instalador
 
-O instalador baixa os binários e o painel web dos [Releases do GitHub](https://github.com/bitstreamott/bitstream/releases) de bitstreamott/bitstream e confere cada arquivo com o `SHA256SUMS` do release.
-
-Entre no servidor e baixe o script:
+O instalador é pequeno de propósito. Ele baixa o release dos [Releases do GitHub](https://github.com/bitstreamott/bitstream/releases) de bitstreamott/bitstream, confere cada arquivo com o `SHA256SUMS` do release e inicia o painel em modo de configuração. Todo o resto você escolhe no assistente.
 
 ```bash
 ssh root@seu-servidor
-curl -fsSLO https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh
-chmod +x install.sh
+curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | sudo bash
 ```
 
-Para ver o que ele vai baixar, sem mudar nada:
+Ele tem só duas opções. `--version v1.2.0` instala um release específico em vez do mais recente. `--dry-run` mostra o que ele baixaria e faria, sem mudar nada:
 
 ```bash
-./install.sh --dry-run --role both
+curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | bash -s -- --dry-run
 ```
 
-## 2. Rode o instalador
-
-Rode o instalador com o papel `both`. Isso quer dizer control e node nesta máquina:
-
-```bash
-sudo ./install.sh --role both
-```
-
-Ele instala o release mais recente. Use `--version v1.2.0` para um release específico.
-
-O instalador mostra cada passo. Ele:
-
-1. Cria um usuário de sistema por serviço (`bs-control`, `bs-node`) no grupo `bitstream`, e as pastas em `/opt/bitstream` (`bin`, `etc`, `data`, `logs`). Cada serviço é dono da própria pasta de dados e do próprio arquivo de config, então o node não consegue ler as chaves do control.
-2. Grava ajustes do kernel para muitas conexões longas em `/etc/sysctl.d/90-bitstream.conf` e liga o BBR.
-3. Instala o PostgreSQL 16 (ou usa o que você já tem) e ajusta ao tamanho da sua RAM.
-4. Instala o Redis, deixa ele só em `127.0.0.1`, coloca uma senha e desliga a persistência.
-5. Instala as versões padrão do ffmpeg (8.1 e latest) em `/opt/bitstream/ffmpeg/` e confere os checksums.
-6. Grava os arquivos de config `/opt/bitstream/etc/control.env` e `node.env`.
-7. Instala as units do systemd e inicia o `bs-control` e o `bs-node`.
-8. Abre as portas no firewall e liga o ufw. A sua porta de SSH é liberada primeiro, então você não fica trancado para fora.
-9. Mostra o endereço do painel e um código de instalação de uso único.
-
-Você pode rodar o instalador de novo quando quiser. Ele mantém suas senhas e segredos e só muda o que estiver diferente.
-
-::: warning Firewall
-O instalador liga o ufw por padrão. Se você mesmo cuida do firewall, use `--firewall rules` (só adiciona as regras, não liga o ufw) ou `--firewall off`. Todas as opções estão na [referência do instalador](/reference/installer) (em inglês).
-:::
-
-## 3. Veja se está rodando
-
-```bash
-systemctl status bs-control bs-node
-journalctl -u bs-control -f
-```
-
-Você deve ver `http listening` com o endereço `:8080`, e uma linha que começa com `setup pending`. Essa linha aparece em toda partida até você terminar o assistente, e diz qual arquivo guarda o código de instalação. Aperte Ctrl+C para parar de seguir o log.
-
-O `bs-node` também está rodando, mas ainda não está conectado. Ele espera o assistente, que entrega para ele um token de adesão de uso único.
-
-## 4. Abra o assistente de instalação
-
-O fim da saída do instalador fica assim:
+No fim ele mostra o endereço do painel e um código de instalação de uso único:
 
 ```
-   Open the setup wizard:  http://203.0.113.10:8080/setup
-   One-time setup code:    7KQM-2XPD
+==> Bitstream v1.2.0 is installed. Finish in the panel:
+   Open:        http://203.0.113.10:8080/setup
+   Setup code:  7KQM-2XPD
 ```
 
-Se você perder, o código também está num arquivo:
+Se você perder, o código também fica em um arquivo:
 
 ```bash
 cat /opt/bitstream/data/control/setup.code
 ```
 
+Agora rodam dois serviços: o `bs-control`, o painel em modo de configuração, e o `bs-setupd`, um ajudante pequeno que roda como root e faz os passos de instalação que você escolhe no assistente. O ajudante só aceita pedidos do painel desta máquina, e para de aceitar quando a configuração termina.
+
+## 2. Abra o assistente de instalação
+
 Você pode abrir o assistente de dois jeitos.
 
-**Por um túnel SSH (mais seguro).** O painel ainda não tem HTTPS, então a sua senha passaria pela internet sem criptografia. O túnel evita isso. No seu computador, rode:
+**Por um túnel SSH (mais seguro).** O painel ainda não tem HTTPS, então sua senha passaria pela internet sem proteção. O túnel evita isso. No seu computador, rode:
 
 ```bash
 ssh -L 8080:127.0.0.1:8080 root@seu-servidor
 ```
 
-Deixe essa janela aberta e vá em `http://127.0.0.1:8080/setup` no navegador. Pelo túnel o assistente vê você no próprio servidor, então não pede o código.
+Deixe essa janela aberta e acesse `http://127.0.0.1:8080/setup` no navegador. Pelo túnel o assistente vê você no próprio servidor, então não pede o código.
 
-**Direto no servidor.** Abra o endereço que o instalador mostrou e digite o código de instalação na primeira tela. O assistente confere o código antes de você seguir. Faça isso só num servidor de teste, ou depois de configurar o HTTPS.
+**Direto no servidor.** Abra o endereço que o instalador mostrou e digite o código na primeira tela. O assistente confere o código antes de seguir. Faça isso só em um servidor de teste, ou depois que o HTTPS estiver pronto.
 
-O assistente tem sete passos curtos:
+## 3. Siga o assistente
 
-1. **Boas-vindas.** Digite o **Código de instalação**, se a tela pedir. Se o banco, o Redis ou a chave mestra tiver problema, a tela avisa aqui.
-2. **Conta de admin.** Escolha um usuário e uma senha com pelo menos 10 caracteres. Uma frase curta funciona bem.
-3. **Idioma e fuso horário.** Inglês, português (Brasil) ou espanhol, e o seu fuso.
-4. **Nome do serviço.** O cliente vê esse nome no app e nas listas.
-5. **Primeiro servidor.** Escolha **Usar este servidor**.
-6. **Cloudflare.** Cole o token e clique em **Carregar meus domínios**. Escolha o domínio e o endereço do painel, por exemplo `painel` para `painel.exemplo.com`. Deixe **Usar o proxy da Cloudflare no painel** ligado. Se quiser um endereço separado para o streaming, preencha **Endereço de streaming**, por exemplo `tv`. Deixe o proxy dele desligado: o proxy da Cloudflare não é feito para vídeo na maioria dos planos. Confira o IP público que o assistente achou e clique em **Testar conexão**. **Concluir instalação** só liga quando o teste passa. Se falhar, o campo em vermelho diz o que corrigir, por exemplo uma permissão que falta no token.
-7. **Pronto.** Você já entrou. O painel agora abre em `https://painel.exemplo.com`. O certificado HTTPS sai em segundo plano e leva alguns minutos. A tela final e as **Configurações** mostram o andamento. Clique em **Abrir o painel**.
+Cada passo de instalação mostra o que está fazendo, linha por linha. Se um passo falhar, as últimas linhas dizem o motivo, e **Tentar de novo** roda outra vez. Todo passo pode ser repetido sem risco.
 
-## 5. Confira o node
+1. **Boas-vindas.** Digite o código de instalação, se a tela pedir.
+2. **Banco de dados.** Escolha onde ficam seus dados. **Instalar aqui** coloca PostgreSQL e Redis neste servidor, ajustados para a memória dele, com senhas que só o painel conhece. **Usar meu próprio** conecta um PostgreSQL ou Redis gerenciado (veja [Postgres e Redis externos](/guides/external-database)). Clique em **Instalar agora**. Leva de 2 a 5 minutos. O painel reinicia no fim e a página continua sozinha.
+3. **Conta de administrador.** Escolha um usuário e uma senha de pelo menos 10 caracteres. Uma frase curta funciona bem.
+4. **Idioma e fuso horário.** Inglês, português (Brasil) ou espanhol, e o seu fuso.
+5. **Nome do serviço.** Os clientes veem esse nome nos apps e nas playlists.
+6. **Primeiro servidor.** Escolha **Usar este servidor** e clique em **Instalar streaming aqui**. Ele instala o ffmpeg e o `bs-node` nesta máquina. Escolha **Adicionar um servidor depois** se os canais vão rodar em outras máquinas.
+7. **Segurança.** **Ligar o firewall** fecha todas as portas que o Bitstream não usa. Sua porta SSH fica aberta antes de tudo, então você não fica trancado do lado de fora. Escolha **Agora não** se o seu provedor já filtra o tráfego.
+8. **Cloudflare.** Cole o token e clique em **Carregar meus domínios**. Escolha o domínio e o endereço do painel, por exemplo `painel` para `painel.exemplo.com`. Deixe **Usar o proxy da Cloudflare para o painel** ligado. Se quiser um endereço separado para o streaming, preencha **Endereço de streaming**, por exemplo `tv`. Deixe o proxy dele desligado: o proxy da Cloudflare não é feito para vídeo na maioria dos planos. Confira o IP público que o assistente achou e clique em **Testar conexão**. **Concluir** só liga quando o teste passa.
+9. **Pronto.** Você já entrou. O painel agora abre em `https://painel.exemplo.com`. O certificado HTTPS sai em segundo plano e leva alguns minutos. Clique em **Abrir o painel**.
+
+Para ver o que o ajudante fez, no servidor:
+
+```bash
+journalctl -u bs-setupd -n 50
+```
+
+## 4. Confira o node
 
 Abra **Servidores (nodes)** no menu. Seu servidor aparece ali em até um minuto, com CPU e memória. No servidor você também pode olhar o log:
 
@@ -135,7 +106,7 @@ Procure a linha `enrolled`.
 Quando você terminou o assistente, o `bs-control` gravou um token de adesão de uso único, válido por 60 minutos, em `/opt/bitstream/data/join/local.token`. O `bs-node` estava esperando esse arquivo. Ele aderiu por `https://127.0.0.1:8443`, conferiu o certificado do control e apagou o arquivo. Um node que adere pelo loopback recebe o modo de entrega `proxy`, então os clientes chegam a ele pelo endereço do painel. Para adicionar outras máquinas, veja [Adicionar um node](/guides/add-node) (em inglês).
 :::
 
-## 6. Sua licença gratuita
+## 5. Sua licença gratuita
 
 Ao concluir o assistente, o painel ativou a licença gratuita. O Bitstream não tem limites: crie quantas linhas, canais e servidores quiser. O painel faz uma verificação por dia. Se o servidor de licença estiver fora do ar, nada para. Abra **Licença** no menu para ver a chave e a última verificação. Veja [Gratuito, com licença](/pt-BR/explanation/licensing).
 

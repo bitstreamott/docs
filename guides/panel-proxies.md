@@ -16,7 +16,7 @@ A panel proxy hides your control IP behind Cloudflare. Read [Why panel proxies](
 3. Install it one of two ways:
    - copy the install command and run it on the new server as root, from a release folder:
      ```bash
-     sudo ./deploy/install.sh --role edge --join <key> --control https://<control address>:8443
+     sudo ./deploy/bs-provision.sh --role edge --join <key> --control https://<control address>:8443
      ```
    - or use **Install over SSH** in the same dialog. It works like [installing a node from the panel](/guides/install-over-ssh).
 4. Wait for **The proxy joined**. It shows as Online within 10 seconds.

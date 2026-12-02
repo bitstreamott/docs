@@ -4,7 +4,7 @@ Last checked against the code and the QA reports on 2026-11-28. When a page in t
 
 ## Done and tested
 
-The full end-to-end suite (`tests/e2e`) passes against a real Ubuntu 24.04 server installed with `deploy/install.sh --role both`, including a 30 minute soak test with 30 viewers and repeated restarts, with no memory or slot leaks.
+The full end-to-end suite (`tests/e2e`) passes against a real Ubuntu 24.04 server installed with `deploy/bs-provision.sh --role both`, including a 30 minute soak test with 30 viewers and repeated restarts, with no memory or slot leaks.
 
 | Part | What works |
 |---|---|
@@ -13,7 +13,7 @@ The full end-to-end suite (`tests/e2e`) passes against a real Ubuntu 24.04 serve
 | `bs-node` | ffmpeg copy and LLOD inputs, ring buffer fan-out, HLS built in Go, fallback between sources and return to the main one, on-demand start and stop, server tree relays, created channels, VOD with Range, radio, per-node ffmpeg builds (4.4 to latest), process metrics, `/metrics`, standalone mode for testing. |
 | `bs-license` | Free key per panel at setup, daily check-in, revoke and restore from its admin API. No limits. |
 | Web panel | Every screen: dashboard, alerts, channels, created channels, movies, series, radio, categories, bouquets, EPG, M3U import, lines, live connections and history, resellers, packages, credits, groups, nodes, processes, bandwidth, security, API keys, audit log, settings, domains and HTTPS, AI assistant, backups, cache, license. A phone layout for resellers. English, Portuguese (Brazil) and Spanish. |
-| Installer and packaging | `deploy/install.sh` (control, node, both, license), one system user per service, the local node enrolled by the wizard, `deploy/build.sh`, hardened systemd units, ffmpeg builds with checksums (4.4 built from source on request), Postgres, Redis and kernel tuning, firewall rules. |
+| Installer and packaging | `deploy/install.sh` and the setup wizard, `deploy/bs-provision.sh` (control, node, both, license), one system user per service, the local node enrolled by the wizard, `deploy/build.sh`, hardened systemd units, ffmpeg builds with checksums (4.4 built from source on request), Postgres, Redis and kernel tuning, firewall rules. |
 
 ## Known limits
 

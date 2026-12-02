@@ -40,7 +40,7 @@ Tip: the panel can also do this step for you over SSH. See [Install a node or a 
 Open a terminal on the new machine as root, go to the unpacked release and paste the command. It looks like this:
 
 ```bash
-sudo ./deploy/install.sh --node \
+sudo ./deploy/bs-provision.sh --node \
   --join 'bsj1.xxxxx.yyyyy' \
   --control https://panel.example.com:8443 \
   --domain edge1.example.com
