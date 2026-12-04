@@ -78,7 +78,7 @@ Each install step shows what it is doing, line by line. If a step fails, the las
 
 1. **Language and time zone.** English, Spanish or Portuguese (Brazil), and your time zone. The rest of the wizard follows the language you pick.
 2. **Welcome.** Type the setup code if the screen asks for it.
-3. **Server test.** Click **Test this server**. It checks the CPU, memory, disk and network card, then measures the speed with Cloudflare for about 20 seconds. You see how many viewers and channels this server can take, at 3 Mb/s per viewer. Nothing is installed yet.
+3. **Server test.** Click **Test this server**. It checks the CPU, memory, disk and network card, then measures the speed with Cloudflare for about 20 seconds. You see how many viewers and channels this server can take, at 3 Mb/s per viewer. That number becomes the server's viewer limit. At 80 % of it, or of the measured upload, the dashboard warns you. It never refuses viewers or channels. Nothing is installed yet.
 4. **Database.** Pick where your data lives. **Install it here** puts PostgreSQL and Redis on this server, tuned for its memory, with passwords that only the panel knows. **Use my own** connects a managed PostgreSQL or Redis instead (see [External Postgres and Redis](/guides/external-database)). Click **Install now**. It takes 2 to 5 minutes. The panel restarts at the end and the page carries on by itself.
 5. **Admin account.** Pick a username and a password of at least 10 characters. A short sentence works well.
 6. **Service name.** Clients see it in their apps and playlists.

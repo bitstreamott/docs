@@ -78,7 +78,7 @@ Cada passo de instalação mostra o que está fazendo, linha por linha. Se um pa
 
 1. **Idioma e fuso horário.** Inglês, espanhol ou português (Brasil), e o seu fuso. O resto do assistente segue o idioma escolhido.
 2. **Boas-vindas.** Digite o código de instalação, se a tela pedir.
-3. **Teste do servidor.** Clique em **Testar este servidor**. Ele confere a CPU, a memória, o disco e a placa de rede, e mede a velocidade com a Cloudflare por uns 20 segundos. Você vê quantos espectadores e canais este servidor aguenta, a 3 Mb/s por espectador. Nada é instalado ainda.
+3. **Teste do servidor.** Clique em **Testar este servidor**. Ele confere a CPU, a memória, o disco e a placa de rede, e mede a velocidade com a Cloudflare por uns 20 segundos. Você vê quantos espectadores e canais este servidor aguenta, a 3 Mb/s por espectador. Esse número vira o limite de espectadores do servidor. Ao chegar a 80 % dele, ou do upload medido, o painel avisa. Ele nunca recusa espectadores nem canais. Nada é instalado ainda.
 4. **Banco de dados.** Escolha onde ficam seus dados. **Instalar aqui** coloca PostgreSQL e Redis neste servidor, ajustados para a memória dele, com senhas que só o painel conhece. **Usar meu próprio** conecta um PostgreSQL ou Redis gerenciado (veja [Postgres e Redis externos](/guides/external-database)). Clique em **Instalar agora**. Leva de 2 a 5 minutos. O painel reinicia no fim e a página continua sozinha.
 5. **Conta de administrador.** Escolha um usuário e uma senha de pelo menos 10 caracteres. Uma frase curta funciona bem.
 6. **Nome do serviço.** Os clientes veem esse nome nos apps e nas playlists.
