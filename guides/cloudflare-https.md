@@ -28,7 +28,7 @@ The panel gets its certificate from Let's Encrypt by itself, with the `dns-01` c
 
 ## 2. Connect Cloudflare (optional)
 
-Use a Cloudflare account just for this panel, with no other domains, and its **Global API Key** (Cloudflare profile, **API Tokens**, **Global API Key**, **View**). The key controls the whole account, so a separate account keeps it away from anything else.
+Use a Cloudflare account just for this panel, with no other domains, and its **Global API Key** ([dash.cloudflare.com/profile/api-keys](https://dash.cloudflare.com/profile/api-keys), **Global API Key**, **View**). The key controls the whole account, so a separate account keeps it away from anything else.
 
 In **Settings > Domains & HTTPS**, type the account email, paste the key in **Global API Key** and click **Save key**. Bitstream checks the key before saving it, stores it encrypted, and never shows it again. Afterwards the panel only shows its last characters.
 

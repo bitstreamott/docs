@@ -24,7 +24,7 @@ Faça isso antes, para o assistente não ficar esperando você.
 Por segurança, crie uma **conta nova na Cloudflare, sem outros domínios**, e adicione nela só o domínio deste painel. O painel usa a Global API Key, que controla a conta inteira. Com uma conta separada, a chave não alcança mais nada.
 
 1. Crie a conta em [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) e adicione o seu domínio nela. Aponte os name servers do domínio para a Cloudflare, como ela pede.
-2. Abra [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
+2. Abra [dash.cloudflare.com/profile/api-keys](https://dash.cloudflare.com/profile/api-keys).
 3. Em **Global API Key**, clique em **View** e confirme a sua senha.
 4. Copie a chave. O assistente pede a chave junto com o email da conta.
 

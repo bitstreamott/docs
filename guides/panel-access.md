@@ -68,9 +68,18 @@ Then open `http://127.0.0.1:2082/<access code>/` on your computer.
 
 ## Restart services or the server
 
-**Servers, Restart server** in the panel. Only an owner can use it, with the password and a 2FA code each time. Every restart is written to the audit log.
+**Settings, Restart** in the panel. Only an owner can use it, with the password and a 2FA code each time. Every restart is written to the audit log.
 
 - **Services:** `bs-control`, `bs-node`, `bs-edge`, `postgresql`, `redis-server` and `bs-setupd`, the ones installed on the panel server. No other service can be restarted from the panel.
 - **The machine:** sends the restart signal to the operating system a few seconds after you confirm. Type `REBOOT` to confirm. Viewers on a node of this machine lose the stream until it is back. Other nodes keep running.
 
 The work is done by `bs-setupd` as root, which accepts only that list.
+
+### Streaming servers
+
+The same page lists the streaming servers (nodes). For each one that is online:
+
+- **Restart bs-node:** bs-node stops and systemd starts it again. Its channels stop for a moment and start again on their own.
+- **Reboot:** the machine of that node restarts. Type `REBOOT` to confirm.
+
+On the node, `bs-node` never gets root. It writes a request file, and a small root helper (`bs-node-power.service`) reboots only when the request is less than 2 minutes old. Nodes installed before v0.1.1 need the installer again to get this helper.

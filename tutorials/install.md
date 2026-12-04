@@ -24,7 +24,7 @@ Do this first, so the wizard does not wait for you.
 For safety, create a **new Cloudflare account with no other domains** and add only the domain of this panel to it. The panel uses the Global API Key, which controls the whole account. With a separate account, the key reaches nothing else.
 
 1. Create the account at [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) and add your domain to it. Point the domain's name servers to Cloudflare, as it asks.
-2. Open [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
+2. Open [dash.cloudflare.com/profile/api-keys](https://dash.cloudflare.com/profile/api-keys).
 3. Under **Global API Key**, click **View** and confirm your password.
 4. Copy the key. The wizard asks for it with the account email.
 
