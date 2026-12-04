@@ -12,7 +12,9 @@ Leva uns 15 minutos.
 - Um domínio na **Cloudflare** (o plano grátis serve) e um token de API da Cloudflare. O assistente não termina sem ele. O passo 0 mostra como criar o token.
 
 ::: tip Setup testado
-O instalador foi testado de ponta a ponta no Ubuntu 24.04. O Ubuntu 22.04 e o Debian 12 são aceitos pelo script, mas ainda não foram testados.
+O instalador foi testado de ponta a ponta no Ubuntu 24.04. O Ubuntu 22.04 e o Debian 12 são aceitos pelo script, mas ainda não foram testados. O Ubuntu 26.04 é aceito, com um aviso, mas ainda não foi testado.
+
+O instalador primeiro atualiza os pacotes do sistema (`apt-get update` e `apt-get upgrade`). Ele nunca muda o servidor para uma nova versão do Ubuntu ou do Debian. Se a atualização pedir reinício, ele avisa, e você pode reiniciar depois.
 :::
 
 ## 0. Crie o token da Cloudflare

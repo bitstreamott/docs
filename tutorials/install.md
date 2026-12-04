@@ -12,7 +12,9 @@ It takes about 15 minutes.
 - A domain on **Cloudflare** (the free plan is fine) and a Cloudflare API token. The wizard cannot finish without it. Step 0 shows how to create the token.
 
 ::: tip Tested setup
-The installer was tested end to end on Ubuntu 24.04. Ubuntu 22.04 and Debian 12 are supported by the script but were not run yet.
+The installer was tested end to end on Ubuntu 24.04. Ubuntu 22.04 and Debian 12 are supported by the script but were not run yet. Ubuntu 26.04 is accepted, with a warning, but not tested yet.
+
+The installer first updates the system packages (`apt-get update` and `apt-get upgrade`). It never moves the server to a new Ubuntu or Debian release. If the update needs a reboot, it tells you, and you can reboot later.
 :::
 
 ## 0. Create the Cloudflare token

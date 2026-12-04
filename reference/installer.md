@@ -2,7 +2,7 @@
 
 ## install.sh
 
-`deploy/install.sh` is the one command a person runs. It works on Ubuntu 22.04, Ubuntu 24.04 or Debian 12 (amd64 or arm64), as root.
+`deploy/install.sh` is the one command a person runs. It works on Ubuntu 22.04, Ubuntu 24.04 or Debian 12 (amd64 or arm64), as root. Ubuntu 26.04 is accepted with a warning: not tested yet.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/install.sh | sudo bash
@@ -14,12 +14,14 @@ curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/
 | `--dry-run` | Show what it would download and do, and change nothing. Needs no root. |
 | `-h`, `--help` | Show the help. |
 
+Every run first updates the system packages with `apt-get update` and `apt-get upgrade`, keeping existing config files. It never runs a release upgrade. If `/var/run/reboot-required` exists afterwards, it warns and goes on.
+
 On a new server it downloads the release, checks each file against `SHA256SUMS`, keeps the whole release in `/opt/bitstream/dist`, and starts two services:
 
 - `bs-control` in setup mode (`BS_SETUP_MODE=1` in `control.env`). It has no database yet and serves only the setup wizard on port 8080.
 - `bs-setupd`, the setup helper. It runs as root and listens on `/run/bitstream/setupd.sock`, which only the `bs-control` user can use. It runs the install steps the wizard asks for (database and Redis, streaming on this server, firewall) with `bs-provision.sh` below, and streams the output to the wizard. After setup it refuses every request.
 
-On a server that is already set up, it updates Bitstream: same role, same firewall choice, nothing else changes.
+On a server that is already set up, it updates the system packages and Bitstream: same role, same firewall choice, no other Bitstream setting changes.
 
 ## bs-provision.sh
 
