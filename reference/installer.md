@@ -46,6 +46,7 @@ sudo ./deploy/bs-provision.sh --role license           # platform license server
 | `--join TOKEN` | Join token for the node. Implies `--role node` when no role is given. Needs `--control`. |
 | `--control URL` | URL of the control's node API, port 8443. |
 | `--domain NAME` | Node: its public domain, like `edge1.example.com`. The node joins with it as its first domain. Asked on a terminal when you join a node without it; press Enter to skip. |
+| `--port-mbps N` | Node: the port speed of your hosting plan, in Mb/s. The capacity test counts with it when the speed test cannot run. The setup wizard sets it for the first server. |
 | `--db-url DSN` | Control: use an external PostgreSQL 14+ instead of installing one. Use `sslmode=verify-full`. See [External Postgres and Redis](/guides/external-database). |
 | `--db-ca FILE` | CA bundle of the external Postgres. |
 | `--db-direct-url DSN` | Optional. Direct Postgres URL for migrations and backups when `--db-url` is a pooler. A Neon `-pooler` host finds its direct host by itself. Without it, everything uses `--db-url`, as before. |
@@ -128,7 +129,7 @@ sudo bash deploy/ffmpeg/build-ffmpeg.sh 4.4.5 /opt/bitstream/ffmpeg/4.4
 ## Notes
 
 - The node unit is not enabled until it has a join token, a join token file (role `both`) or an identity from an earlier join, so it does not crash-loop on boot. On role `both`, `bs-node` starts and waits for the setup wizard to write `local.token`.
-- At the end the installer prints the panel URL and the one-time setup code from `data/control/setup.code`. Without `BS_HTTP_TLS_LISTEN` it also warns that passwords would travel in clear text, and prints an SSH tunnel command. Through the tunnel (loopback), setup needs no code. It also reminds you to have a Cloudflare API token ready: the wizard cannot finish without one.
+- At the end the installer prints the panel URL and the one-time setup code from `data/control/setup.code`. Through an SSH tunnel (loopback), setup needs no code. It also reminds you to have a Cloudflare API token ready: the wizard cannot finish without one.
 - Other ffmpeg downloads are checked against a pinned sha256, or the release checksum list for `latest` builds. The 4.4 arm64 build has no published checksum: the installer warns and installs it unverified.
 - The GeoIP download is not fatal. Without internet the install goes on and the panel fetches the files later.
 - When the role changes between runs on the same host, the PostgreSQL size changes too, and PostgreSQL restarts.

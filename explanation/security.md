@@ -28,7 +28,7 @@ An IPTV panel has a lot to protect: client passwords that appear in every URL, p
 
 - The setup wizard works without a code only on a direct loopback connection, for example through an SSH tunnel. A request that came through a proxy never counts as loopback.
 - From anywhere else it needs the one-time code from `setup.code` in the control's data folder, sent in the `X-BS-Setup-Code` header. The wizard checks it on its first screen with `POST /setup/check-code`. Both calls share a limit of 10 tries per minute.
-- The installer prints the code. Without HTTPS it warns you and suggests an SSH tunnel, because the code and the admin password would cross the network in clear text.
+- The installer prints the code. Until the panel has HTTPS, an SSH tunnel keeps the code and the admin password off the network (see the [install tutorial](/tutorials/install)).
 
 ## Real client IPs
 
