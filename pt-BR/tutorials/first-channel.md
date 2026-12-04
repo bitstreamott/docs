@@ -57,7 +57,7 @@ A janela de acesso abre com o servidor, o usuário e a senha. Deixe aberta.
 Abra o VLC, escolha Mídia, Abrir fluxo de rede, e digite este endereço com os dados da janela de acesso:
 
 ```
-http://203.0.113.10:8080/live/<usuario>/<senha>/<id>.ts
+http://203.0.113.10:4580/live/<usuario>/<senha>/<id>.ts
 ```
 
 Use o endereço do seu servidor, e o `id` do canal que aparece na barra de endereço da página do canal (`/streams/1` quer dizer `1`). A imagem de teste aparece depois de um ou dois segundos. Isso é o sob demanda funcionando: o node iniciou o ffmpeg quando o VLC conectou. Use `.m3u8` no lugar de `.ts` para HLS.
@@ -69,7 +69,7 @@ Normalmente o cliente recebe um redirecionamento `302` para o node, em `/s/<toke
 
 ```bash
 curl -sL -o /dev/null -w '%{http_code} %{size_download}\n' --max-time 5 \
-  http://203.0.113.10:8080/live/<usuario>/<senha>/<id>.ts
+  http://203.0.113.10:4580/live/<usuario>/<senha>/<id>.ts
 ```
 
 O node na máquina do control usa o modo de entrega `proxy`, então transmite pelo endereço do painel, sem redirecionamento. Ali o `-L` não atrapalha.
@@ -80,7 +80,7 @@ O node na máquina do control usa o modo de entrega `proxy`, então transmite pe
 Tudo acima passa pela API admin, então dá para fazer por script. Você precisa de `curl` e `jq` no seu computador (`sudo apt install jq` no Ubuntu ou Debian). Entre e guarde o token de acesso:
 
 ```bash
-PANEL=http://203.0.113.10:8080/api/v1
+PANEL=http://203.0.113.10:4580/api/v1
 TOKEN=$(curl -s -X POST $PANEL/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"sua senha"}' | jq -r .access_token)

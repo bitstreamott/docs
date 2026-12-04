@@ -1,6 +1,6 @@
 # Client API (Xtream compatible)
 
-This is the API IPTV apps use: TiviMate, IPTV Smarters, XCIPTV, OTT Navigator, Kodi PVR IPTV Simple, VLC and others. `bs-control` serves it at the root path, not under `/api/v1`, on the same listeners as the panel: `http.listen` (`:8080` from the installer) and, when you set it, `http.tls_listen` (for example `:443`).
+This is the API IPTV apps use: TiviMate, IPTV Smarters, XCIPTV, OTT Navigator, Kodi PVR IPTV Simple, VLC and others. `bs-control` serves it at the root path, not under `/api/v1`, on the same listeners as the panel: `http.listen` (`:4580` from the installer) and, when you set it, `http.tls_listen` (for example `:443`).
 
 The full contract, with every JSON field in order and its JSON type, is `spec/client-api.md` in the repository. This page is a summary.
 
@@ -9,9 +9,9 @@ The full contract, with every JSON field in order and its JSON type, is `spec/cl
 Replace `U`, `P` and the channel id `1` with a real line and channel:
 
 ```bash
-curl -s "http://tv.example.com:8080/player_api.php?username=U&password=P"
-curl -s -o list.m3u "http://tv.example.com:8080/get.php?username=U&password=P&type=m3u_plus&output=ts"
-curl -sL -o test.ts --max-time 10 "http://tv.example.com:8080/live/U/P/1.ts"
+curl -s "http://tv.example.com:4580/player_api.php?username=U&password=P"
+curl -s -o list.m3u "http://tv.example.com:4580/get.php?username=U&password=P&type=m3u_plus&output=ts"
+curl -sL -o test.ts --max-time 10 "http://tv.example.com:4580/live/U/P/1.ts"
 ```
 
 ::: tip Use curl -L for streams

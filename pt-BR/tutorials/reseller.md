@@ -63,7 +63,7 @@ Com 0 créditos, Início, Novo cliente e Renovar mostram um aviso com **Pedir cr
 O painel usa a API admin, então um revendedor pode fazer tudo isso por script. Você precisa de `curl` e `jq`. Entre como revendedor:
 
 ```bash
-PANEL=http://203.0.113.10:8080/api/v1
+PANEL=http://203.0.113.10:4580/api/v1
 RTOKEN=$(curl -s -X POST $PANEL/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"juliana","password":"uma senha bem longa"}' | jq -r .access_token)

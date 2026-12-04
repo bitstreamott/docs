@@ -48,7 +48,7 @@ No fim ele mostra o endereço do painel e um código de instalação de uso úni
 
 ```
 ==> Bitstream v1.2.0 is installed. Finish in the panel:
-   Open:        http://203.0.113.10:8080/setup
+   Open:        http://203.0.113.10:4580/setup
    Setup code:  7KQM-2XPD
 ```
 
@@ -67,10 +67,10 @@ Você pode abrir o assistente de dois jeitos.
 **Por um túnel SSH (mais seguro).** O painel ainda não tem HTTPS, então sua senha passaria pela internet sem proteção. O túnel evita isso. No seu computador, rode:
 
 ```bash
-ssh -L 8080:127.0.0.1:8080 root@seu-servidor
+ssh -L 4580:127.0.0.1:4580 root@seu-servidor
 ```
 
-Deixe essa janela aberta e acesse `http://127.0.0.1:8080/setup` no navegador. Pelo túnel o assistente vê você no próprio servidor, então não pede o código.
+Deixe essa janela aberta e acesse `http://127.0.0.1:4580/setup` no navegador. Pelo túnel o assistente vê você no próprio servidor, então não pede o código.
 
 **Direto no servidor.** Abra o endereço que o instalador mostrou e digite o código na primeira tela. O assistente confere o código antes de seguir. Faça isso só em um servidor de teste, ou depois que o HTTPS estiver pronto.
 
@@ -115,7 +115,7 @@ Ao concluir o assistente, o painel ativou a licença gratuita. O Bitstream não 
 
 ## O que você tem agora
 
-- O `bs-control` rodando na porta 8080, com o painel e a API admin em `/api/v1`.
+- O `bs-control` rodando na porta 4580, com o painel e a API admin em `/api/v1`.
 - O `bs-node` conectado a ele, pronto para rodar canais.
 - PostgreSQL e Redis nesta máquina, os dois ouvindo só em localhost.
 - Config em `/opt/bitstream/etc`, dados em `/opt/bitstream/data`.

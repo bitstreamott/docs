@@ -23,7 +23,7 @@ sudo systemctl restart bs-control
 Until a real certificate is issued, the control answers with a self-signed one. ffmpeg and VLC accept it. Browsers and most IPTV apps do not, so get a real certificate (step 4) before you hand out `https://` links.
 
 ::: tip Port 80
-Let's Encrypt checks `http-01` challenges on port 80, and the control answers them on its plain HTTP port. The installer sets that port to 8080 (`BS_HTTP_LISTEN=:8080`). So either move it to port 80 (`BS_HTTP_LISTEN=:80`, then update **Panel address** in **Settings > General**), forward port 80 to 8080, or use `dns-01` with Cloudflare.
+Let's Encrypt checks `http-01` challenges on port 80, and the control answers them on its plain HTTP port. The installer sets that port to 4580 (`BS_HTTP_LISTEN=:4580`). So either move it to port 80 (`BS_HTTP_LISTEN=:80`, then update **Panel address** in **Settings > General**), forward port 80 to 4580, or use `dns-01` with Cloudflare.
 :::
 
 ## 2. Connect Cloudflare (optional)

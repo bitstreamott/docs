@@ -38,7 +38,7 @@ DASH output is off by default. Two switches must allow it:
 1. The channel: **Delivery**, **DASH output**, set to **On** or **On, with all qualities**. API field `dash_output` (`off`, `on`, `all_qualities`).
 2. The line or package: add **DASH** to the allowed outputs (`allowed_outputs` with `mpd`).
 
-Then the line gets links like `http://panel:8080/live/U/P/101.mpd`. In the access dialog pick **DASH** to get a playlist with `.mpd` links (`get.php?...&output=mpd`). Channels without DASH output keep `.ts` links in that playlist.
+Then the line gets links like `http://panel:4580/live/U/P/101.mpd`. In the access dialog pick **DASH** to get a playlist with `.mpd` links (`get.php?...&output=mpd`). Channels without DASH output keep `.ts` links in that playlist.
 
 Connection limits, kicks, restrictions, bandwidth and logs work for DASH viewers exactly like HLS. In the live connections page they show as `DASH`.
 

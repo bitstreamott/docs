@@ -12,13 +12,17 @@ curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/
 |---|---|
 | `--version TAG` | Release to install, like `v1.2.0`. Default: the latest release. |
 | `--dry-run` | Show what it would download and do, and change nothing. Needs no root. |
+| `--panel-port N` | Port of the panel. Default 4580. New installs only. |
+| `--pg-port N` | Port of the local PostgreSQL. Default 12458, so bots that try 5432 find nothing. New installs only. |
 | `-h`, `--help` | Show the help. |
+
+The control role also installs `bs-access`, to let one IP reach the panel when its domain is down. See [panel access](../guides/panel-access).
 
 Every run first updates the system packages with `apt-get update` and `apt-get upgrade`, keeping existing config files. It never runs a release upgrade. If `/var/run/reboot-required` exists afterwards, it warns and goes on.
 
 On a new server it downloads the release, checks each file against `SHA256SUMS`, keeps the whole release in `/opt/bitstream/dist`, and starts two services:
 
-- `bs-control` in setup mode (`BS_SETUP_MODE=1` in `control.env`). It has no database yet and serves only the setup wizard on port 8080.
+- `bs-control` in setup mode (`BS_SETUP_MODE=1` in `control.env`). It has no database yet and serves only the setup wizard on port 4580.
 - `bs-setupd`, the setup helper. It runs as root and listens on `/run/bitstream/setupd.sock`, which only the `bs-control` user can use. It runs the install steps the wizard asks for (database and Redis, streaming on this server, firewall) with `bs-provision.sh` below, and streams the output to the wizard. After setup it refuses every request.
 
 On a server that is already set up, it updates the system packages and Bitstream: same role, same firewall choice, no other Bitstream setting changes.
@@ -47,6 +51,7 @@ sudo ./deploy/bs-provision.sh --role license           # platform license server
 | `--control URL` | URL of the control's node API, port 8443. |
 | `--domain NAME` | Node: its public domain, like `edge1.example.com`. The node joins with it as its first domain. Asked on a terminal when you join a node without it; press Enter to skip. |
 | `--port-mbps N` | Node: the port speed of your hosting plan, in Mb/s. The capacity test counts with it when the speed test cannot run. The setup wizard sets it for the first server. |
+| `--pg-port N` | Control: port of a PostgreSQL installed now. Default 12458, or what `install.sh --pg-port` chose. A PostgreSQL already on the server keeps its port. |
 | `--db-url DSN` | Control: use an external PostgreSQL 14+ instead of installing one. Use `sslmode=verify-full`. See [External Postgres and Redis](/guides/external-database). |
 | `--db-ca FILE` | CA bundle of the external Postgres. |
 | `--db-direct-url DSN` | Optional. Direct Postgres URL for migrations and backups when `--db-url` is a pooler. A Neon `-pooler` host finds its direct host by itself. Without it, everything uses `--db-url`, as before. |
@@ -100,7 +105,7 @@ With `--firewall on` or `rules`, the installer installs ufw and adds these rules
 | Role | Ports (tcp) |
 |---|---|
 | all | every port sshd listens on, plus 22 |
-| control | 80, 443, 8080, 8443 |
+| control | 80, 443, 4580, 8443 |
 | node | 80, 8090, 8091 |
 | license | 8070 |
 

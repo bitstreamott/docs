@@ -57,7 +57,7 @@ The access dialog opens with the server, username and password. Keep it open.
 Open VLC, choose Media, Open Network Stream, and type this address with the values from the access dialog:
 
 ```
-http://203.0.113.10:8080/live/<username>/<password>/<id>.ts
+http://203.0.113.10:4580/live/<username>/<password>/<id>.ts
 ```
 
 Use your server address, and the channel `id` from the address bar of the channel page (`/streams/1` means `1`). The test pattern appears after a second or two. That is on-demand at work: the node started ffmpeg when VLC connected. Use `.m3u8` instead of `.ts` for HLS.
@@ -69,7 +69,7 @@ Viewers usually get a `302` redirect to the node, at `/s/<token>/stream.ts`. VLC
 
 ```bash
 curl -sL -o /dev/null -w '%{http_code} %{size_download}\n' --max-time 5 \
-  http://203.0.113.10:8080/live/<username>/<password>/<id>.ts
+  http://203.0.113.10:4580/live/<username>/<password>/<id>.ts
 ```
 
 The node on the control machine uses the `proxy` delivery mode, so it streams through the panel address with no redirect. `-L` does no harm there.
@@ -80,7 +80,7 @@ The node on the control machine uses the `proxy` delivery mode, so it streams th
 Everything above goes through the admin API, so you can script it. You need `curl` and `jq` on your computer (`sudo apt install jq` on Ubuntu or Debian). Sign in and keep the access token:
 
 ```bash
-PANEL=http://203.0.113.10:8080/api/v1
+PANEL=http://203.0.113.10:4580/api/v1
 TOKEN=$(curl -s -X POST $PANEL/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"your password"}' | jq -r .access_token)

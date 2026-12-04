@@ -21,7 +21,7 @@ The variable name is `BS_` plus the YAML path in upper case, joined with `_`. Li
 | `data_dir` | `BS_DATA_DIR` | `/var/lib/bitstream` | Master key, node CA, setup code, xmltv cache, backups. The installer sets `/opt/bitstream/data/control`. |
 | `master_key` | `BS_MASTER_KEY` | empty | Base64 of the 32 byte master key (`head -c 32 /dev/urandom \| base64`). Wins over the file. Use it for replicas without a data dir (Docker, Kubernetes secret). |
 | `master_key_file` | `BS_MASTER_KEY_FILE` | `<data_dir>/master.key` | 32 byte key that encrypts secrets and backups. Created on first start. |
-| `http.listen` | `BS_HTTP_LISTEN` | `:8080` | Admin API, client API and the panel. With `tls_listen` set, use port 80 here so ACME http-01 challenges work. |
+| `http.listen` | `BS_HTTP_LISTEN` | `:4580` | Admin API, client API and the panel. With `tls_listen` set, use port 80 here so ACME http-01 challenges work. |
 | `http.tls_listen` | `BS_HTTP_TLS_LISTEN` | empty | HTTPS address, usually `:443`. Serves the same handler with certificates from the ACME manager, or a self-signed one until you have a certificate. Empty turns HTTPS off. |
 | `http.trusted_proxies` | `BS_HTTP_TRUSTED_PROXIES` | `127.0.0.1/32,::1/128` | CIDRs whose `X-Forwarded-For` is believed. The client API setting `trusted_proxies` is added at runtime. |
 | `http.cloudflare_proxies` | `BS_HTTP_CLOUDFLARE_PROXIES` | Cloudflare's published ranges | `CF-Connecting-IP` is believed only from a hop in this list, never from loopback or other proxies. Set it to an empty list to turn it off. |
@@ -57,7 +57,7 @@ Example YAML:
 ```yaml
 data_dir: /opt/bitstream/data/control
 http:
-  listen: ":8080"
+  listen: ":4580"
   spa_dir: /opt/bitstream/web
 node_api:
   public_url: https://panel.example.com:8443

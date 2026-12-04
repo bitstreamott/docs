@@ -63,7 +63,7 @@ With 0 credits, Home, New client and Renew show a banner with **Ask for credits*
 The panel uses the admin API, so a reseller can script all of this. You need `curl` and `jq`. Sign in as the reseller:
 
 ```bash
-PANEL=http://203.0.113.10:8080/api/v1
+PANEL=http://203.0.113.10:4580/api/v1
 RTOKEN=$(curl -s -X POST $PANEL/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"juliana","password":"a long password here"}' | jq -r .access_token)

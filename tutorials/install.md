@@ -48,7 +48,7 @@ At the end it prints the panel address and a one-time setup code:
 
 ```
 ==> Bitstream v1.2.0 is installed. Finish in the panel:
-   Open:        http://203.0.113.10:8080/setup
+   Open:        http://203.0.113.10:4580/setup
    Setup code:  7KQM-2XPD
 ```
 
@@ -67,10 +67,10 @@ You can open the wizard in two ways.
 **Through an SSH tunnel (safest).** The panel has no HTTPS yet, so your password would cross the internet in clear text. A tunnel avoids that. On your own computer, run:
 
 ```bash
-ssh -L 8080:127.0.0.1:8080 root@your-server
+ssh -L 4580:127.0.0.1:4580 root@your-server
 ```
 
-Keep that window open and go to `http://127.0.0.1:8080/setup` in your browser. Through the tunnel the wizard sees you on the server itself, so it does not ask for the code.
+Keep that window open and go to `http://127.0.0.1:4580/setup` in your browser. Through the tunnel the wizard sees you on the server itself, so it does not ask for the code.
 
 **Straight to the server.** Open the address the installer printed and type the setup code on the first screen. The wizard checks the code before you go on. Do this only on a test server, or once HTTPS is set up.
 
@@ -115,7 +115,7 @@ When you finished the wizard, the panel activated its free license. Bitstream ha
 
 ## What you have now
 
-- `bs-control` running on port 8080, with the panel and the admin API at `/api/v1`.
+- `bs-control` running on port 4580, with the panel and the admin API at `/api/v1`.
 - `bs-node` connected to it, ready to run channels.
 - PostgreSQL and Redis on this machine, both listening only on localhost.
 - Config in `/opt/bitstream/etc`, data in `/opt/bitstream/data`.
