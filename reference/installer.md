@@ -28,7 +28,7 @@ On a server that is already set up, it updates the system packages and Bitstream
 
 ## bs-provision.sh
 
-`deploy/bs-provision.sh` does the real work. The setup helper and the panel's **Add server** run it for you, so you rarely need it by hand. It is in `/opt/bitstream/dist/deploy` after install, and in the `bitstream-deploy.tar.gz` release asset. It is safe to run again: secrets are kept, configs are updated in place, and an existing PostgreSQL, Redis or ffmpeg install is reused. Database and Redis passwords for an external server come from the environment (`PROVISION_DB_URL`, `PROVISION_DB_DIRECT_URL`, `PROVISION_REDIS_PASSWORD`) or from the options below.
+`deploy/bs-provision.sh` does the real work. The setup helper and the panel's **Add server** run it for you, so you rarely need it by hand. It is in `/opt/bitstream/dist/deploy` after install, and in the `bitstream-deploy.tar.gz` release asset. It is safe to run again: secrets are kept, configs are updated in place, and an existing PostgreSQL, Redis or ffmpeg install is reused. A new local database is PostgreSQL 18, from the PostgreSQL apt repository (PGDG) when the system has no package for it. Database and Redis passwords for an external server come from the environment (`PROVISION_DB_URL`, `PROVISION_DB_DIRECT_URL`, `PROVISION_REDIS_PASSWORD`) or from the options below.
 
 ### Examples
 
@@ -105,7 +105,7 @@ With `--firewall on` or `rules`, the installer installs ufw and adds these rules
 |---|---|
 | all | every port sshd listens on, plus 22 |
 | control | 2082, 2083, 8443. Once the panel domain goes through the Cloudflare proxy, 2082 and 2083 accept only Cloudflare. |
-| node | 80, 8090, 8091 |
+| node | the ports in `node.env`: 80 and 443 on new installs |
 | license | 8070 |
 
 With `on` it then turns ufw on if it was off.

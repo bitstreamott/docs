@@ -28,7 +28,7 @@ Por segurança, crie uma **conta nova na Cloudflare, sem outros domínios**, e a
 3. Em **Global API Key**, clique em **View** e confirme a sua senha.
 4. Copie a chave. O assistente pede a chave junto com o email da conta.
 
-O assistente guarda a chave criptografada. Com ela o painel cria os registros DNS, pega o certificado HTTPS da Let's Encrypt e coloca o modo SSL do domínio em **Full (strict)**.
+O assistente guarda a chave criptografada. Com ela o painel cria os registros DNS, pega o certificado HTTPS da Let's Encrypt e coloca o modo SSL do domínio em **Full (strict)**, com **Always Use HTTPS** ligado.
 
 ## 1. Rode o instalador
 
@@ -120,6 +120,12 @@ Ao concluir o assistente, o painel ativou a licença gratuita. O Bitstream não 
 - O `bs-node` conectado a ele, pronto para rodar canais.
 - PostgreSQL e Redis nesta máquina, os dois ouvindo só em localhost.
 - Config em `/opt/bitstream/etc`, dados em `/opt/bitstream/data`.
+
+Para ver de novo o endereço do painel, com o código de acesso:
+
+```bash
+sudo bs-access code
+```
 
 ::: danger Faça backup da chave mestra
 O arquivo `/opt/bitstream/data/control/master.key` criptografa as senhas das linhas, os segredos de API e os backups. Se você perder esse arquivo, seus backups não podem ser restaurados. Copie para um lugar seguro agora.

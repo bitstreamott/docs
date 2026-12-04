@@ -14,9 +14,11 @@ Cloudflare proxies both ports, so the same addresses work behind it, like `https
 The panel answers only under its access code, a random part of the address like `https://panel.example.com:2083/7f3a9c21d04b8e65/`. The installer prints it. Any other panel address gets a plain 404, so a visitor cannot tell which panel runs on the server. IPTV apps do not use the code.
 
 ```bash
-bs-access code        # show the panel address with its access code
-bs-access code new    # a new code; the old address stops working
+sudo bs-access code       # show the panel address with its access code
+sudo bs-access code new   # a new code; the old address stops working
 ```
+
+`bs-access code` (or `bs-access link`) shows the address on the panel domain once the setup wizard has saved it, and the address by server IP. The IP address opens only for an IP let in with `bs-access allow`, while Cloudflare guards the ports.
 
 ### Only Cloudflare reaches the server
 

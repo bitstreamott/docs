@@ -5,8 +5,8 @@
 | `bs-control` | 2082/tcp | browsers, IPTV apps, scripts | Plain HTTP: panel and admin API under the access code (`/<code>/`, `/<code>/api/v1`), client API (`/player_api.php`, `/get.php`, `/xmltv.php`, `/live/...`, `/movie/...`, `/series/...`). |
 | `bs-control` | 2083/tcp | browsers, IPTV apps | HTTPS for the same, with the Let's Encrypt certificate of the panel domain. |
 | `bs-control` | 8443/tcp | nodes | Node channel, mTLS. Enrollment is the only call without a client certificate. |
-| `bs-node` | 8090/tcp | viewers, child nodes | HTTP delivery (`/s/<token>/...`) and relays (`/relay/<token>/...`). |
-| `bs-node` | 8091/tcp | viewers | HTTPS delivery, when `BS_LISTEN_TLS` and a certificate are set. |
+| `bs-node` | 80/tcp (8090 on installs before v0.1.2) | viewers, child nodes | HTTP delivery (`/s/<token>/...`) and relays (`/relay/<token>/...`). With **HTTPS only** on, viewers are redirected to HTTPS. |
+| `bs-node` | 443/tcp (8091 on installs before v0.1.2) | viewers | HTTPS delivery, with the certificate the control sends. |
 | `bs-license` | 8070/tcp | panels | License API. Platform only. |
 | PostgreSQL | 12458/tcp (5432 on installs before v0.0.3) | `bs-control`, `bs-license` | Local only (`listen_addresses = 'localhost'`), unless an owner opens [external access](../guides/database-access) for one IP. |
 | Redis | 6379/tcp | `bs-control` | Local only (`bind 127.0.0.1`), with a password. |
@@ -21,7 +21,7 @@ The installer installs ufw and adds rules for the roles you install. With `--fir
 |---|---|
 | always | every port `sshd` listens on, and 22 |
 | control | 2082, 2083, 8443 |
-| node | 80, 8090, 8091 |
+| node | the ports in `node.env`: 80 and 443 on new installs |
 | license | 8070 |
 
 SSH is allowed first, so enabling ufw never locks you out.

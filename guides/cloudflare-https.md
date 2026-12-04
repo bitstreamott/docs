@@ -23,7 +23,7 @@ sudo systemctl restart bs-control
 Until a real certificate is issued, the control answers with a self-signed one. ffmpeg and VLC accept it. Browsers and most IPTV apps do not, so get a real certificate (step 4) before you hand out `https://` links.
 
 ::: tip Port 80
-The panel gets its certificate from Let's Encrypt by itself, with the `dns-01` challenge through the Cloudflare key of the setup wizard. No port 80 and no certbot are needed, and it renews on its own. Once the certificate is valid, the panel sets **SSL/TLS** to **Full (strict)** in Cloudflare by itself.
+The panel gets its certificate from Let's Encrypt by itself, with the `dns-01` challenge through the Cloudflare key of the setup wizard. No port 80 and no certbot are needed, and it renews on its own. Once the certificate is valid, the panel sets **SSL/TLS** to **Full (strict)** in Cloudflare by itself. It also turns on **Always Use HTTPS**, so the panel and the client API never answer over plain HTTP: Cloudflare redirects every `http://` request to `https://`.
 :::
 
 ## 2. Connect Cloudflare (optional)
@@ -32,7 +32,7 @@ Use a Cloudflare account just for this panel, with no other domains, and its **G
 
 In **Settings > Domains & HTTPS**, type the account email, paste the key in **Global API Key** and click **Save key**. Bitstream checks the key before saving it, stores it encrypted, and never shows it again. Afterwards the panel only shows its last characters.
 
-An API token still works: leave the email empty and paste a token with **Zone: Read** and **DNS: Edit**. With a token, set **SSL/TLS** to **Full (strict)** yourself, unless it also has **Zone Settings: Edit**.
+An API token still works: leave the email empty and paste a token with **Zone: Read** and **DNS: Edit**. With a token, set **SSL/TLS** to **Full (strict)** and turn on **Always Use HTTPS** yourself, unless it also has **Zone Settings: Edit**.
 
 Then pick the **Zone** and the **Panel record**, the name that points to this panel, for example `tv.example.com`.
 
@@ -98,12 +98,12 @@ When a viewer comes in over `https://`, the control redirects them to `https://<
 
 **Automatic (Cloudflare token set).** Give the node its domains on its Edit page. The Cloudflare sync creates the A and AAAA records. They are DNS only unless you turn on the Cloudflare proxy for that server; most plans do not allow video through the proxy. The control then gets a certificate for each domain with a DNS-01 check, so the node does not need port 80, and sends it to the node over its control channel. Renewed certificates are sent the same way. A `wildcard.` domain gets a `*.` record and a wildcard certificate. The server page shows the DNS and certificate state of each domain.
 
-**Without Cloudflare.** The server page lists the exact records to create at your DNS provider. New installs turn on `BS_LISTEN_TLS=:8091` with a self-signed certificate until a real one arrives. You can also bring your own certificate.
+**Without Cloudflare.** The server page lists the exact records to create at your DNS provider. New installs turn on `BS_LISTEN_TLS=:443` with a self-signed certificate until a real one arrives. You can also bring your own certificate.
 
 **Your own certificate.** On each node, put the certificate and key in a folder such as `/opt/bitstream/data/node/tls/`, readable by the `bs-node` user. Then add these lines to `/opt/bitstream/etc/node.env`:
 
 ```bash
-BS_LISTEN_TLS=:8091
+BS_LISTEN_TLS=:443
 BS_TLS_CERT=/opt/bitstream/data/node/tls/node.crt
 BS_TLS_KEY=/opt/bitstream/data/node/tls/node.key
 ```

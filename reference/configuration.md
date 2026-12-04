@@ -104,8 +104,8 @@ The variable name is `BS_` plus the YAML key in upper case.
 
 | YAML key | Variable | Default | What it is |
 |---|---|---|---|
-| `listen` | `BS_LISTEN` | `:8090` | Plain HTTP for viewers and relays. |
-| `listen_tls` | `BS_LISTEN_TLS` | empty | HTTPS address, usually `:8091`. Needs `tls_cert` and `tls_key`. |
+| `listen` | `BS_LISTEN` | `:8090` | Plain HTTP for viewers and relays. The installer sets `:80`. |
+| `listen_tls` | `BS_LISTEN_TLS` | empty | HTTPS address. The installer sets `:443`. Uses the certificates the control sends, or `tls_cert` and `tls_key`. |
 | `tls_cert`, `tls_key` | `BS_TLS_CERT`, `BS_TLS_KEY` | empty | Certificate and key files for HTTPS. |
 | `control_url` | `BS_CONTROL_URL` | empty | Control node channel, for example `https://panel.example.com:8443`. |
 | `public_port`, `public_tls_port` | `BS_PUBLIC_PORT`, `BS_PUBLIC_TLS_PORT` | `0` | The ports viewers reach, when they differ from the listen ports (NAT, reverse proxy). `0` means the same as the listen port. The node reports them to the control at enrollment and on every heartbeat. |

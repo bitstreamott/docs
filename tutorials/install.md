@@ -28,7 +28,7 @@ For safety, create a **new Cloudflare account with no other domains** and add on
 3. Under **Global API Key**, click **View** and confirm your password.
 4. Copy the key. The wizard asks for it with the account email.
 
-The wizard stores the key encrypted. With it the panel creates the DNS records, gets the HTTPS certificate from Let's Encrypt and sets the SSL mode of the domain to **Full (strict)**.
+The wizard stores the key encrypted. With it the panel creates the DNS records, gets the HTTPS certificate from Let's Encrypt and sets the SSL mode of the domain to **Full (strict)**, with **Always Use HTTPS** on.
 
 ## 1. Run the installer
 
@@ -120,6 +120,12 @@ When you finished the wizard, the panel activated its free license. Bitstream ha
 - `bs-node` connected to it, ready to run channels.
 - PostgreSQL and Redis on this machine, both listening only on localhost.
 - Config in `/opt/bitstream/etc`, data in `/opt/bitstream/data`.
+
+To see the panel address again, with its access code:
+
+```bash
+sudo bs-access code
+```
 
 ::: danger Back up the master key
 `/opt/bitstream/data/control/master.key` encrypts line passwords, API secrets and backups. If you lose it, your backups cannot be restored. Copy it somewhere safe now.

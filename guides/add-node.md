@@ -8,7 +8,8 @@ The node on the panel's own machine joins by itself when you pick **Use this ser
 
 - The new machine runs Ubuntu 22.04, Ubuntu 24.04 or Debian 12.
 - It can reach the control on port **8443** (TCP). The node always opens the connection, so it can sit behind NAT.
-- Viewers can reach the node on port **8090** (HTTP), and **8091** if you turn on HTTPS. See [ports and firewall](/reference/ports).
+- Viewers can reach the node on port **80** (HTTP) and **443** (HTTPS). Nodes installed before v0.1.2 use 8090 and 8091. See [ports and firewall](/reference/ports).
+- By default a node accepts both HTTP and HTTPS. To accept only HTTPS, turn on **HTTPS only** on the server's settings page. HTTP is then redirected to HTTPS and apps always get HTTPS links. Some old players and TV boxes do not handle HTTPS.
 - You have the same release tarball you used for the control, unpacked on the new machine.
 
 ## 1. Create the install command

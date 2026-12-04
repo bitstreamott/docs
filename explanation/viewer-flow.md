@@ -17,7 +17,7 @@ sequenceDiagram
   C->>R: reserve slot (Lua, atomic)
   R-->>C: sid, pending
   C->>N: stream_start 101 (pre-warm, if on-demand)
-  C-->>App: 302 http://node:8090/s/TOKEN/stream.ts
+  C-->>App: 302 https://node/s/TOKEN/stream.ts
   App->>N: GET /s/TOKEN/stream.ts
   N->>N: verify token signature, no database
   N-->>App: PAT/PMT + latest keyframe, then live bytes

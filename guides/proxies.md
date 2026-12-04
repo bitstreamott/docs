@@ -6,7 +6,7 @@ A proxy hides your nodes and takes viewer traffic in front of them. Read [when t
 
 - A new machine with Ubuntu 22.04, Ubuntu 24.04 or Debian 12. It can be small: a proxy runs no FFmpeg.
 - It can reach the control on port **8443**, and the nodes it covers on port **8090**.
-- Viewers can reach it on port **8090** (and **8091** with HTTPS).
+- Viewers can reach it on port **80** (and **443** with HTTPS). Proxies installed before v0.1.2 use 8090 and 8091.
 - The release tarball, unpacked on the new machine.
 
 ## 1. Create the command
