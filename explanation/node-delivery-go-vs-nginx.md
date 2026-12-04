@@ -55,7 +55,9 @@ We tested on one machine over loopback, with 2 CPU cores for the node and 2 for 
 | Viewers who lost the connection or fell behind | 0 | 0 | 0 |
 | Memory of bs-node per viewer | 40 KB | 40 KB | 40 KB |
 
-So yes: 50,000 viewers fit, with 2 GB of memory for bs-node. nginx needs less memory per viewer (about 13 KB), but 2 GB is small for a node of that size. What runs out first is the kernel. The default TCP memory limit was too small for 50,000 viewers. The [tuning guide](/guides/tuning#_50-000-viewers-on-one-node) lists what to set. **System tuning** in the panel sets most of it.
+Real channels run at 3 Mb/s or more. At that rate the same 14.5 Gbps is about 4,800 viewers, and the network card runs out first: about 330 viewers per 1 Gbps. These are estimates until a test at 3 Mb/s confirms them.
+
+At low bitrates, 50,000 viewers fit, with 2 GB of memory for bs-node. nginx needs less memory per viewer (about 13 KB), but 2 GB is small for a node of that size. What runs out first is the kernel. The default TCP memory limit was too small for 50,000 viewers. The [tuning guide](/guides/tuning#many-viewers-on-one-node) lists what to set. **System tuning** in the panel sets most of it.
 
 How many cores a 25 Gbps node needs, from these numbers: about 2 cores for movies and 3 to 9 for live channels, on a recent CPU. On our 2012 test server it is about twice that.
 

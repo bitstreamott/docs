@@ -4,7 +4,7 @@ This section is for people working on Bitstream itself. Bitstream lives in five 
 
 | Repository | What | Visibility |
 |---|---|---|
-| `bitstream` | The installer, compose and Helm examples, releases with the binaries | Public |
+| `bitstream` | The installer and the releases with the binaries | Public |
 | `web` | The web panel (Vue 3 + TypeScript) | Public |
 | `docs` | This site | Public |
 | `spec` | The API contracts | Public |

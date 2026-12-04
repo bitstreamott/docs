@@ -34,7 +34,7 @@ One control server with local Postgres and Redis, and one or more node servers. 
 
 ### Large: replicas and managed services
 
-- 2 or more `bs-control` replicas behind a load balancer (Docker Compose, plain VMs, or Kubernetes with the optional Helm chart).
+- 2 or more `bs-control` replicas behind a load balancer.
 - Managed PostgreSQL (TLS, optionally behind PgBouncer) and Redis in the same region as the control. Keep Postgres under about 20 ms and Redis under about 5 ms from the control.
 - The panel on Cloudflare Pages.
 - Nodes on their own machines, as always.

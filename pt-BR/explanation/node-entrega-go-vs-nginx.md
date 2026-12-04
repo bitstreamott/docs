@@ -55,7 +55,9 @@ Testamos em uma máquina, por loopback, com 2 núcleos para o node e 2 para a fe
 | Espectadores que caíram ou ficaram atrasados | 0 | 0 | 0 |
 | Memória do bs-node por espectador | 40 KB | 40 KB | 40 KB |
 
-Então sim: 50.000 espectadores cabem, com 2 GB de memória para o bs-node. O nginx usa menos memória por espectador (cerca de 13 KB), mas 2 GB é pouco para um node desse tamanho. O que acaba primeiro é o kernel. O limite padrão de memória do TCP era pequeno demais para 50.000 espectadores. O [guia de ajuste](/guides/tuning#_50-000-viewers-on-one-node) (em inglês) lista o que configurar. O **System tuning** do painel configura quase tudo.
+Canais reais rodam a 3 Mb/s ou mais. Nessa taxa, os mesmos 14,5 Gbps dão cerca de 4.800 espectadores, e a placa de rede acaba primeiro: cerca de 330 espectadores por 1 Gbps. São estimativas até um teste a 3 Mb/s confirmá-las.
+
+Com taxas baixas, 50.000 espectadores cabem, com 2 GB de memória para o bs-node. O nginx usa menos memória por espectador (cerca de 13 KB), mas 2 GB é pouco para um node desse tamanho. O que acaba primeiro é o kernel. O limite padrão de memória do TCP era pequeno demais para 50.000 espectadores. O [guia de ajuste](/guides/tuning#many-viewers-on-one-node) (em inglês) lista o que configurar. O **System tuning** do painel configura quase tudo.
 
 Quantos núcleos um node de 25 Gbps precisa, por esses números: cerca de 2 núcleos para filmes e de 3 a 9 para canais ao vivo, em um processador recente. No nosso servidor de teste de 2012, cerca do dobro.
 

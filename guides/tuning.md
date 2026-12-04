@@ -121,16 +121,18 @@ bs-node never runs as root. When you press the button it writes a request file i
 The open files limit for bs-node is 1048576 (`LimitNOFILE` in `bs-node.service`). The node page shows the limit the process really got. Stream buffers live in the bs-node process, not in `/dev/shm`, so its size does not matter.
 
 
-## 50,000 viewers on one node
+## Many viewers on one node
 
-A node with a 10 to 25 Gbps link can hold 50,000 viewers at 200 to 500 kb/s. In our test (2 cores of a recent CPU, over loopback) bs-node kept all 50,000 viewers at full rate:
+A typical channel runs at 3 Mb/s or more, so the network card sets the limit: about 330 viewers per 1 Gbps, 3,300 on 10 Gbps and 8,300 on 25 Gbps. These are estimates. A test at 3 Mb/s will confirm them.
+
+The CPU and the kernel must keep up with that many connections. In our test (2 cores of a recent CPU, over loopback, at low bitrates) bs-node kept all 50,000 viewers at full rate:
 
 | 50,000 viewers | Sent | CPU | bs-node memory |
 |---|---|---|---|
 | Live TS at 234 kb/s | 14.5 Gbps | 2 cores, full | 2.0 GB (40 KB per viewer) |
 | Movies at 320 kb/s | 16.2 Gbps | 1.3 cores | 2.0 GB (40 KB per viewer) |
 
-Loopback tests connections and CPU, not the network card. For 25 Gbps, plan about 2 cores for movies and 3 to 9 for live channels on a recent CPU, and twice that on an old one. Method and all numbers: `docs/research/nginx-delivery.md`, section 3.6.
+Loopback tests connections and CPU, not the network card. 14.5 Gbps is about 4,800 viewers at 3 Mb/s. For 25 Gbps, plan about 2 cores for movies and 3 to 9 for live channels on a recent CPU, and twice that on an old one. Method and all numbers: `docs/research/nginx-delivery.md`, section 3.6.
 
 What runs out first is the kernel, not bs-node. Check these before such a load:
 
