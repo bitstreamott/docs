@@ -23,17 +23,16 @@ sudo systemctl restart bs-control
 Until a real certificate is issued, the control answers with a self-signed one. ffmpeg and VLC accept it. Browsers and most IPTV apps do not, so get a real certificate (step 4) before you hand out `https://` links.
 
 ::: tip Port 80
-Let's Encrypt checks `http-01` challenges on port 80, and the control answers them on its plain HTTP port. The installer sets that port to 4580 (`BS_HTTP_LISTEN=:4580`). So either move it to port 80 (`BS_HTTP_LISTEN=:80`, then update **Panel address** in **Settings > General**), forward port 80 to 4580, or use `dns-01` with Cloudflare.
+The panel gets its certificate from Let's Encrypt by itself, with the `dns-01` challenge through the Cloudflare key of the setup wizard. No port 80 and no certbot are needed, and it renews on its own. Once the certificate is valid, the panel sets **SSL/TLS** to **Full (strict)** in Cloudflare by itself.
 :::
 
 ## 2. Connect Cloudflare (optional)
 
-In the Cloudflare dashboard, create an API token with these permissions on your zone:
+Use a Cloudflare account just for this panel, with no other domains, and its **Global API Key** (Cloudflare profile, **API Tokens**, **Global API Key**, **View**). The key controls the whole account, so a separate account keeps it away from anything else.
 
-- **Zone: Read**
-- **DNS: Edit**
+In **Settings > Domains & HTTPS**, type the account email, paste the key in **Global API Key** and click **Save key**. Bitstream checks the key before saving it, stores it encrypted, and never shows it again. Afterwards the panel only shows its last characters.
 
-In **Settings > Domains & HTTPS**, paste it in **API token** and click **Save token**. Bitstream checks the token before saving it, stores it encrypted, and never shows it again. Afterwards the panel only shows its last characters.
+An API token still works: leave the email empty and paste a token with **Zone: Read** and **DNS: Edit**. With a token, set **SSL/TLS** to **Full (strict)** yourself, unless it also has **Zone Settings: Edit**.
 
 Then pick the **Zone** and the **Panel record**, the name that points to this panel, for example `tv.example.com`.
 

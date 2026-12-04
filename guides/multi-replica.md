@@ -14,7 +14,7 @@
 
 ## Load balancer
 
-- HTTP `:4580` (or `:443`): any HTTP balancer. Long requests stream (proxy mode, playlists), so turn response buffering off.
+- HTTP `:2082` and HTTPS `:2083` (panel, admin API and client API): any HTTP balancer. Long requests stream (proxy mode, playlists), so turn response buffering off.
 - Node channel `:8443`: **TCP passthrough**, never TLS termination. mTLS ends on the replica. Put the balancer name in `BS_NODE_API_HOSTS` and `BS_NODE_API_PUBLIC_URL`.
 - Trust the balancer: add its addresses to `BS_HTTP_TRUSTED_PROXIES`.
 

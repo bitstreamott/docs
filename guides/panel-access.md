@@ -1,10 +1,36 @@
 # Panel access and emergency access
 
-The panel listens on port 4580 by default (`install.sh --panel-port N` picks another port on a new install). This page covers three things: opening the panel only by its domain, getting back in when the domain or Cloudflare is down, and why there is no secret access code in the URL.
+## Ports, access code and Cloudflare
+
+New installs serve the panel, the admin API and the client API for IPTV apps on two ports:
+
+| Port | What |
+|---|---|
+| 2082 | Plain HTTP. |
+| 2083 | HTTPS, with the Let's Encrypt certificate of the panel domain. |
+
+Cloudflare proxies both ports, so the same addresses work behind it, like `https://panel.example.com:2083/`.
+
+The panel answers only under its access code, a random part of the address like `https://panel.example.com:2083/7f3a9c21d04b8e65/`. The installer prints it. Any other panel address gets a plain 404, so a visitor cannot tell which panel runs on the server. IPTV apps do not use the code.
+
+```bash
+bs-access code        # show the panel address with its access code
+bs-access code new    # a new code; the old address stops working
+```
+
+### Only Cloudflare reaches the server
+
+Once the setup wizard has put the panel domain behind the Cloudflare proxy, the firewall opens 2082 and 2083 only to Cloudflare's addresses. The server IP shows nothing to anyone else. The list of Cloudflare addresses is refreshed every day.
+
+### Certificate and SSL mode
+
+The panel gets the certificate from Let's Encrypt by itself (`dns-01` through the Cloudflare key) and renews it. No certbot and no port 80 are needed. Once the certificate is valid, the panel sets **SSL/TLS** to **Full (strict)** in Cloudflare: Cloudflare then checks this certificate, and the traffic is encrypted all the way to the server.
+
+Installs made before v0.0.3 keep their ports and have no access code.
 
 ## Open the panel only by its domain
 
-**Settings, Security, Open the panel only by its domain.** With this on, the panel and the admin API answer only when they are opened by the domain. A request to `http://203.0.113.10:4580/` gets a plain "not found". Scanners that try every IP address on the internet find no login page.
+**Settings, Security, Open the panel only by its domain.** With this on, the panel and the admin API answer only when they are opened by the domain. A request to `http://203.0.113.10:2082/<access code>/` gets a plain "not found". Scanners that try every IP address on the internet find no login page.
 
 - Turn it on from a browser that opened the panel by its domain. The panel refuses to turn it on from an IP address, so you cannot lock yourself out this way.
 - The client API (`player_api.php`, `get.php`, `/live/...`) is not affected.
@@ -19,9 +45,9 @@ bs-access myip                  # the IP you are connected from over SSH
 bs-access allow 198.51.100.7 2h # let that IP open the panel for 2 hours
 ```
 
-Time is written as `30m`, `2h`, `12h`, `2d` or `7d`. The default is `1h` and the maximum is `7d`. The command prints the address to open, like `http://203.0.113.10:4580/`.
+Time is written as `30m`, `2h`, `12h`, `2d` or `7d`. The default is `1h` and the maximum is `7d`. The command prints the address to open, with the access code.
 
-An allowed IP gets past the "only by domain" rule, the panel IP list (**Who can open the panel**) and the panel lockdown of [panel proxies](./panel-proxies). When the firewall is on, the panel port is opened for that IP alone. Sign in still asks for the password and the 2FA code.
+An allowed IP gets past the "only by domain" rule, the panel IP list (**Who can open the panel**), the Cloudflare only firewall and the panel lockdown of [panel proxies](./panel-proxies). When the firewall is on, 2082 and 2083 are opened for that IP alone. Sign in still asks for the password and the 2FA code.
 
 ```bash
 bs-access list                  # who is allowed and until when
@@ -35,17 +61,16 @@ If the panel lockdown itself must be undone, `bs-lockdown off` opens the public 
 Another way, with nothing opened: an SSH tunnel.
 
 ```bash
-ssh -L 4580:127.0.0.1:4580 root@203.0.113.10
+ssh -L 2082:127.0.0.1:2082 root@203.0.113.10
 ```
 
-Then open `http://127.0.0.1:4580/` on your computer.
+Then open `http://127.0.0.1:2082/<access code>/` on your computer.
 
-## Why there is no access code in the URL
+## Restart services or the server
 
-Some panels put a random code in the address, like `http://server/abc123/`. It hides the login page from scanners, but the code ends up in browser history, proxy logs and shared screenshots, and it does not protect an account. Bitstream uses measures that hold even when the address is known:
+**Servers, Restart server** in the panel. Only an owner can use it, with the password and a 2FA code each time. Every restart is written to the audit log.
 
-- the panel only by its domain, behind Cloudflare, so the IP shows nothing;
-- the panel IP list, for teams with fixed addresses;
-- sign in limits per IP and per account, and automatic blocking of repeated failures;
-- two-factor sign in, which can be required for every admin;
-- `bs-access` for the day the domain is down.
+- **Services:** `bs-control`, `bs-node`, `bs-edge`, `postgresql`, `redis-server` and `bs-setupd`, the ones installed on the panel server. No other service can be restarted from the panel.
+- **The machine:** sends the restart signal to the operating system a few seconds after you confirm. Type `REBOOT` to confirm. Viewers on a node of this machine lose the stream until it is back. Other nodes keep running.
+
+The work is done by `bs-setupd` as root, which accepts only that list.

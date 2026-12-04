@@ -12,7 +12,6 @@ curl -fsSL https://raw.githubusercontent.com/bitstreamott/bitstream/main/deploy/
 |---|---|
 | `--version TAG` | Release to install, like `v1.2.0`. Default: the latest release. |
 | `--dry-run` | Show what it would download and do, and change nothing. Needs no root. |
-| `--panel-port N` | Port of the panel. Default 4580. New installs only. |
 | `--pg-port N` | Port of the local PostgreSQL. Default 12458, so bots that try 5432 find nothing. New installs only. |
 | `-h`, `--help` | Show the help. |
 
@@ -22,7 +21,7 @@ Every run first updates the system packages with `apt-get update` and `apt-get u
 
 On a new server it downloads the release, checks each file against `SHA256SUMS`, keeps the whole release in `/opt/bitstream/dist`, and starts two services:
 
-- `bs-control` in setup mode (`BS_SETUP_MODE=1` in `control.env`). It has no database yet and serves only the setup wizard on port 4580.
+- `bs-control` in setup mode (`BS_SETUP_MODE=1` in `control.env`). It has no database yet and serves only the setup wizard on port 2082.
 - `bs-setupd`, the setup helper. It runs as root and listens on `/run/bitstream/setupd.sock`, which only the `bs-control` user can use. It runs the install steps the wizard asks for (database and Redis, streaming on this server, firewall) with `bs-provision.sh` below, and streams the output to the wizard. After setup it refuses every request.
 
 On a server that is already set up, it updates the system packages and Bitstream: same role, same firewall choice, no other Bitstream setting changes.
@@ -105,7 +104,7 @@ With `--firewall on` or `rules`, the installer installs ufw and adds these rules
 | Role | Ports (tcp) |
 |---|---|
 | all | every port sshd listens on, plus 22 |
-| control | 80, 443, 4580, 8443 |
+| control | 2082, 2083, 8443. Once the panel domain goes through the Cloudflare proxy, 2082 and 2083 accept only Cloudflare. |
 | node | 80, 8090, 8091 |
 | license | 8070 |
 
@@ -134,7 +133,7 @@ sudo bash deploy/ffmpeg/build-ffmpeg.sh 4.4.5 /opt/bitstream/ffmpeg/4.4
 ## Notes
 
 - The node unit is not enabled until it has a join token, a join token file (role `both`) or an identity from an earlier join, so it does not crash-loop on boot. On role `both`, `bs-node` starts and waits for the setup wizard to write `local.token`.
-- At the end the installer prints the panel URL and the one-time setup code from `data/control/setup.code`. Through an SSH tunnel (loopback), setup needs no code. It also reminds you to have a Cloudflare API token ready: the wizard cannot finish without one.
+- At the end the installer prints the panel URL and the one-time setup code from `data/control/setup.code`. Through an SSH tunnel (loopback), setup needs no code. It also reminds you to have the Global API Key of a Cloudflare account ready: the wizard cannot finish without one.
 - Other ffmpeg downloads are checked against a pinned sha256, or the release checksum list for `latest` builds. The 4.4 arm64 build has no published checksum: the installer warns and installs it unverified.
 - The GeoIP download is not fatal. Without internet the install goes on and the panel fetches the files later.
 - When the role changes between runs on the same host, the PostgreSQL size changes too, and PostgreSQL restarts.

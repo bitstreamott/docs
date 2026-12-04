@@ -9,7 +9,7 @@ It takes about 15 minutes.
 - A server with **Ubuntu 22.04, Ubuntu 24.04 or Debian 12**, on amd64 or arm64. A fresh VPS is best.
 - Root access over SSH.
 - Internet access from the server. The installer downloads the release from GitHub.
-- A domain on **Cloudflare** (the free plan is fine) and a Cloudflare API token. The wizard cannot finish without it. Step 0 shows how to create the token.
+- A domain on **Cloudflare** (the free plan is fine) and the Global API Key of that Cloudflare account. The wizard cannot finish without it. Step 0 shows how to get it.
 
 ::: tip Tested setup
 The installer was tested end to end on Ubuntu 24.04. Ubuntu 22.04 and Debian 12 are supported by the script but were not run yet. Ubuntu 26.04 is accepted, with a warning, but not tested yet.
@@ -17,17 +17,18 @@ The installer was tested end to end on Ubuntu 24.04. Ubuntu 22.04 and Debian 12 
 The installer first updates the system packages (`apt-get update` and `apt-get upgrade`). It never moves the server to a new Ubuntu or Debian release. If the update needs a reboot, it tells you, and you can reboot later.
 :::
 
-## 0. Create the Cloudflare token
+## 0. Prepare a Cloudflare account
 
 Do this first, so the wizard does not wait for you.
 
-1. Open [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
-2. Click **Create Token**, then **Create Custom Token**.
-3. Add two permissions: **Zone, Zone, Read** and **Zone, DNS, Edit**.
-4. Under **Zone Resources**, pick **Include**, **Specific zone** and your domain.
-5. Create the token and copy it. Cloudflare shows it only once.
+For safety, create a **new Cloudflare account with no other domains** and add only the domain of this panel to it. The panel uses the Global API Key, which controls the whole account. With a separate account, the key reaches nothing else.
 
-The wizard stores the token encrypted. It uses it to create the DNS records for the panel and to get the HTTPS certificate.
+1. Create the account at [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) and add your domain to it. Point the domain's name servers to Cloudflare, as it asks.
+2. Open [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
+3. Under **Global API Key**, click **View** and confirm your password.
+4. Copy the key. The wizard asks for it with the account email.
+
+The wizard stores the key encrypted. With it the panel creates the DNS records, gets the HTTPS certificate from Let's Encrypt and sets the SSL mode of the domain to **Full (strict)**.
 
 ## 1. Run the installer
 
@@ -48,7 +49,7 @@ At the end it prints the panel address and a one-time setup code:
 
 ```
 ==> Bitstream v1.2.0 is installed. Finish in the panel:
-   Open:        http://203.0.113.10:4580/setup
+   Open:        http://203.0.113.10:2082/7f3a9c21d04b8e65/setup
    Setup code:  7KQM-2XPD
 ```
 
@@ -67,10 +68,10 @@ You can open the wizard in two ways.
 **Through an SSH tunnel (safest).** The panel has no HTTPS yet, so your password would cross the internet in clear text. A tunnel avoids that. On your own computer, run:
 
 ```bash
-ssh -L 4580:127.0.0.1:4580 root@your-server
+ssh -L 2082:127.0.0.1:2082 root@your-server
 ```
 
-Keep that window open and go to `http://127.0.0.1:4580/setup` in your browser. Through the tunnel the wizard sees you on the server itself, so it does not ask for the code.
+Keep that window open and go to `http://127.0.0.1:2082/<access code>/setup` in your browser. Through the tunnel the wizard sees you on the server itself, so it does not ask for the code.
 
 **Straight to the server.** Open the address the installer printed and type the setup code on the first screen. The wizard checks the code before you go on. Do this only on a test server, or once HTTPS is set up.
 
@@ -115,7 +116,7 @@ When you finished the wizard, the panel activated its free license. Bitstream ha
 
 ## What you have now
 
-- `bs-control` running on port 4580, with the panel and the admin API at `/api/v1`.
+- `bs-control` running on port 2082, with the panel and the admin API at `/api/v1`.
 - `bs-node` connected to it, ready to run channels.
 - PostgreSQL and Redis on this machine, both listening only on localhost.
 - Config in `/opt/bitstream/etc`, data in `/opt/bitstream/data`.

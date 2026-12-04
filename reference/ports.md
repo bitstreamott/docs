@@ -2,10 +2,9 @@
 
 | Service | Port | Who connects | What for |
 |---|---|---|---|
-| `bs-control` | 4580/tcp | browsers, IPTV apps, scripts | Panel, admin API (`/api/v1`), client API (`/player_api.php`, `/get.php`, `/xmltv.php`, `/live/...`, `/movie/...`, `/series/...`). |
+| `bs-control` | 2082/tcp | browsers, IPTV apps, scripts | Plain HTTP: panel and admin API under the access code (`/<code>/`, `/<code>/api/v1`), client API (`/player_api.php`, `/get.php`, `/xmltv.php`, `/live/...`, `/movie/...`, `/series/...`). |
+| `bs-control` | 2083/tcp | browsers, IPTV apps | HTTPS for the same, with the Let's Encrypt certificate of the panel domain. |
 | `bs-control` | 8443/tcp | nodes | Node channel, mTLS. Enrollment is the only call without a client certificate. |
-| `bs-control` | 443/tcp | browsers, apps | HTTPS for the same panel and client API, when `BS_HTTP_TLS_LISTEN=:443` is set. See [Cloudflare and HTTPS](/guides/cloudflare-https). |
-| `bs-control` | 80/tcp | Let's Encrypt | ACME `http-01` challenges are answered on the plain HTTP port. Only used if you move it to 80 (`BS_HTTP_LISTEN=:80`) or forward 80 to it. |
 | `bs-node` | 8090/tcp | viewers, child nodes | HTTP delivery (`/s/<token>/...`) and relays (`/relay/<token>/...`). |
 | `bs-node` | 8091/tcp | viewers | HTTPS delivery, when `BS_LISTEN_TLS` and a certificate are set. |
 | `bs-license` | 8070/tcp | panels | License API. Platform only. |
@@ -21,7 +20,7 @@ The installer installs ufw and adds rules for the roles you install. With `--fir
 | Role | Ports |
 |---|---|
 | always | every port `sshd` listens on, and 22 |
-| control | 80, 443, 4580, 8443 |
+| control | 2082, 2083, 8443 |
 | node | 80, 8090, 8091 |
 | license | 8070 |
 

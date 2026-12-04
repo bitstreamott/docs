@@ -20,7 +20,7 @@ The full end-to-end suite (`tests/e2e`) passes against a real Ubuntu 24.04 serve
 - A cold on-demand HLS playlist takes about 4 seconds, because the node waits for a whole first segment. MPEG-TS starts in about 1 second.
 - HTTPS on a node needs its own certificate (see [Cloudflare and HTTPS](/guides/cloudflare-https)). Self-signed certificates work in ffmpeg and VLC, but most apps and browsers need a real one.
 - A node that joins from another machine does not learn its public address. Set **Public domain** in the node's settings, or viewers are sent to `127.0.0.1`. See [Add a node](/guides/add-node).
-- Let's Encrypt `http-01` checks are answered on the control's plain port, 4580 by default. Use port 80 (`BS_HTTP_LISTEN=:80` or a port forward) or Cloudflare `dns-01`.
+- The panel certificate uses Cloudflare `dns-01`. `http-01` needs port 80 to reach the control, which new installs do not open.
 - The setting `epg.auto_map_new_streams` is stored but not used yet.
 - The live connections page shows no bitrate for some clients, such as `curl`.
 

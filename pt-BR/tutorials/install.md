@@ -9,7 +9,7 @@ Leva uns 15 minutos.
 - Um servidor com **Ubuntu 22.04, Ubuntu 24.04 ou Debian 12**, em amd64 ou arm64. Uma VPS nova é o ideal.
 - Acesso root por SSH.
 - Acesso à internet no servidor. O instalador baixa o release do GitHub.
-- Um domínio na **Cloudflare** (o plano grátis serve) e um token de API da Cloudflare. O assistente não termina sem ele. O passo 0 mostra como criar o token.
+- Um domínio na **Cloudflare** (o plano grátis serve) e a Global API Key dessa conta da Cloudflare. O assistente não termina sem ela. O passo 0 mostra como pegar a chave.
 
 ::: tip Setup testado
 O instalador foi testado de ponta a ponta no Ubuntu 24.04. O Ubuntu 22.04 e o Debian 12 são aceitos pelo script, mas ainda não foram testados. O Ubuntu 26.04 é aceito, com um aviso, mas ainda não foi testado.
@@ -17,17 +17,18 @@ O instalador foi testado de ponta a ponta no Ubuntu 24.04. O Ubuntu 22.04 e o De
 O instalador primeiro atualiza os pacotes do sistema (`apt-get update` e `apt-get upgrade`). Ele nunca muda o servidor para uma nova versão do Ubuntu ou do Debian. Se a atualização pedir reinício, ele avisa, e você pode reiniciar depois.
 :::
 
-## 0. Crie o token da Cloudflare
+## 0. Prepare uma conta da Cloudflare
 
 Faça isso antes, para o assistente não ficar esperando você.
 
-1. Abra [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
-2. Clique em **Create Token** e depois em **Create Custom Token**.
-3. Adicione duas permissões: **Zone, Zone, Read** e **Zone, DNS, Edit**.
-4. Em **Zone Resources**, escolha **Include**, **Specific zone** e o seu domínio.
-5. Crie o token e copie. A Cloudflare mostra ele uma vez só.
+Por segurança, crie uma **conta nova na Cloudflare, sem outros domínios**, e adicione nela só o domínio deste painel. O painel usa a Global API Key, que controla a conta inteira. Com uma conta separada, a chave não alcança mais nada.
 
-O assistente guarda o token criptografado. Ele usa o token para criar os registros DNS do painel e para pegar o certificado HTTPS.
+1. Crie a conta em [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) e adicione o seu domínio nela. Aponte os name servers do domínio para a Cloudflare, como ela pede.
+2. Abra [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens).
+3. Em **Global API Key**, clique em **View** e confirme a sua senha.
+4. Copie a chave. O assistente pede a chave junto com o email da conta.
+
+O assistente guarda a chave criptografada. Com ela o painel cria os registros DNS, pega o certificado HTTPS da Let's Encrypt e coloca o modo SSL do domínio em **Full (strict)**.
 
 ## 1. Rode o instalador
 
@@ -48,7 +49,7 @@ No fim ele mostra o endereço do painel e um código de instalação de uso úni
 
 ```
 ==> Bitstream v1.2.0 is installed. Finish in the panel:
-   Open:        http://203.0.113.10:4580/setup
+   Open:        http://203.0.113.10:2082/7f3a9c21d04b8e65/setup
    Setup code:  7KQM-2XPD
 ```
 
@@ -67,10 +68,10 @@ Você pode abrir o assistente de dois jeitos.
 **Por um túnel SSH (mais seguro).** O painel ainda não tem HTTPS, então sua senha passaria pela internet sem proteção. O túnel evita isso. No seu computador, rode:
 
 ```bash
-ssh -L 4580:127.0.0.1:4580 root@seu-servidor
+ssh -L 2082:127.0.0.1:2082 root@seu-servidor
 ```
 
-Deixe essa janela aberta e acesse `http://127.0.0.1:4580/setup` no navegador. Pelo túnel o assistente vê você no próprio servidor, então não pede o código.
+Deixe essa janela aberta e acesse `http://127.0.0.1:2082/<código de acesso>/setup` no navegador. Pelo túnel o assistente vê você no próprio servidor, então não pede o código.
 
 **Direto no servidor.** Abra o endereço que o instalador mostrou e digite o código na primeira tela. O assistente confere o código antes de seguir. Faça isso só em um servidor de teste, ou depois que o HTTPS estiver pronto.
 
@@ -115,7 +116,7 @@ Ao concluir o assistente, o painel ativou a licença gratuita. O Bitstream não 
 
 ## O que você tem agora
 
-- O `bs-control` rodando na porta 4580, com o painel e a API admin em `/api/v1`.
+- O `bs-control` rodando na porta 2082, com o painel e a API admin em `/api/v1`.
 - O `bs-node` conectado a ele, pronto para rodar canais.
 - PostgreSQL e Redis nesta máquina, os dois ouvindo só em localhost.
 - Config em `/opt/bitstream/etc`, dados em `/opt/bitstream/data`.

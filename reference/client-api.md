@@ -1,6 +1,6 @@
 # Client API (Xtream compatible)
 
-This is the API IPTV apps use: TiviMate, IPTV Smarters, XCIPTV, OTT Navigator, Kodi PVR IPTV Simple, VLC and others. `bs-control` serves it at the root path, not under `/api/v1`, on the same listeners as the panel: `http.listen` (`:4580` from the installer) and, when you set it, `http.tls_listen` (for example `:443`).
+This is the API IPTV apps use: TiviMate, IPTV Smarters, XCIPTV, OTT Navigator, Kodi PVR IPTV Simple, VLC and others. `bs-control` serves it at the root path, not under `/api/v1`, on the same ports as the panel: `http.listen` (`:2082`) and `http.tls_listen` (`:2083`). Both are ports Cloudflare proxies.
 
 The full contract, with every JSON field in order and its JSON type, is `spec/client-api.md` in the repository. This page is a summary.
 
@@ -9,9 +9,9 @@ The full contract, with every JSON field in order and its JSON type, is `spec/cl
 Replace `U`, `P` and the channel id `1` with a real line and channel:
 
 ```bash
-curl -s "http://tv.example.com:4580/player_api.php?username=U&password=P"
-curl -s -o list.m3u "http://tv.example.com:4580/get.php?username=U&password=P&type=m3u_plus&output=ts"
-curl -sL -o test.ts --max-time 10 "http://tv.example.com:4580/live/U/P/1.ts"
+curl -s "http://tv.example.com:2082/player_api.php?username=U&password=P"
+curl -s -o list.m3u "http://tv.example.com:2082/get.php?username=U&password=P&type=m3u_plus&output=ts"
+curl -sL -o test.ts --max-time 10 "http://tv.example.com:2082/live/U/P/1.ts"
 ```
 
 ::: tip Use curl -L for streams
@@ -26,7 +26,7 @@ Stream URLs answer `302` to the node (`/s/<token>/stream.ts`). VLC and IPTV apps
 - The real client IP is read from `X-Forwarded-For` or `CF-Connecting-IP` only when the request comes from a trusted proxy (`settings.client_api.trusted_proxies`).
 - About 20 requests per second per IP. Too many failed logins from one IP (`max_failed_logins_per_ip` in 10 minutes) block that IP for 15 minutes.
 - Access logs hide usernames and passwords.
-- `{base}` in links is `settings.general.client_url` (or the panel URL), always with a port and a trailing slash, for example `http://tv.example.com:80/`. It never comes from the request `Host` header.
+- `{base}` in links is `settings.general.client_url` (or the panel URL), always with a port and a trailing slash, for example `https://tv.example.com:2083/`. It never comes from the request `Host` header.
 
 A line can play when it is not banned, is enabled and has not expired. Then the request must pass, in order: global blocks (IP, country, ASN, user agent), the line's own limits (allowed IPs, allowed user agents, forced country), and for streams the allowed output, bouquet membership and a free connection slot.
 
