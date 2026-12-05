@@ -24,6 +24,7 @@ const enSidebar: DefaultTheme.Sidebar = [
       { text: 'External Postgres and Redis', link: '/guides/external-database' },
       { text: 'Database and Redis security', link: '/guides/database-access' },
       { text: 'Panel access and emergency access', link: '/guides/panel-access' },
+      { text: 'Your brand on the panel', link: '/guides/branding' },
       { text: 'Several control replicas', link: '/guides/multi-replica' },
       { text: 'Fallback sources', link: '/guides/fallback-sources' },
       { text: 'On-demand channels', link: '/guides/on-demand' },
