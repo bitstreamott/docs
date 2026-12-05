@@ -57,7 +57,7 @@ Use different registrable domains for admin and for clients. If a client domain 
 
 - **Minimum:** 2 registrable domains, admin and clients plus streaming.
 - **Ideal:** 3, admin, client API and streaming.
-- Streaming stays DNS only: long streams break behind the proxy and it is against Cloudflare's terms.
+- Streaming starts behind the proxy, to hide the server IP. The Cloudflare proxy is not made for video on most plans: if streams stop or Cloudflare limits the account, turn the proxy off on the server page.
 
 The setup wizard has a Domains step, and Settings, Domains keeps the plan, checks DNS and creates the records through the Cloudflare integration. It warns about layouts that work but are risky (admin and clients on one domain, streaming behind the proxy, the reseller panel on the admin domain). It only refuses what cannot work: a panel and its API on different sites, because the login cookie would not be sent.
 
