@@ -32,13 +32,13 @@ TS viewers see a short gap and HLS viewers get a discontinuity. If the channel i
 
 ## When the node switches
 
-The node follows the same rules as XC_VM. A source fails when:
+The node follows the rules operators already know. A source fails when:
 
 - it refuses the connection, closes it, answers with an error, or ffmpeg stops. This is noticed at once;
 - no new video arrives for **60 seconds**. Nothing arrives at all, or data keeps coming but the picture is frozen (a provider sending empty packets to keep the connection open);
 - the first byte does not arrive within 20 seconds.
 
-A short network drop does not count: ffmpeg reconnects by itself, like in XC_VM.
+A short network drop does not count: ffmpeg reconnects by itself.
 
 A late or slow source is never cut. Some providers send video in bursts, a whole segment every few seconds, with quiet gaps in between. A normal player rides over those gaps with its buffer, and so does the node. A source slower than real time keeps playing and the channel page shows "Slow source" with its speed.
 
@@ -46,11 +46,11 @@ On failure the next source starts right away. Viewers stay connected. HLS viewer
 
 ### Detection time and fast detection
 
-A dead source takes up to about 60 seconds before the backup plays, like XC_VM. For channels with good sources, turn on **Fast detection** in the channel's health checks: the switch then happens after 15 seconds. A source that sends in bursts may be cut with it.
+A dead source takes up to about 60 seconds before the backup plays. For channels with good sources, turn on **Fast detection** in the channel's health checks: the switch then happens after 15 seconds. A source that sends in bursts may be cut with it.
 
 ### Extra health checks (off by default)
 
-| Option | What it does | XC_VM name |
+| Option | What it does | Setting name |
 |---|---|---|
 | Restart when the frame rate drops | After 10 minutes, restart the source when its frame rate falls below 90 % (you can change it) of the rate at the start | `fps_restart`, `fps_threshold` |
 | Restart when the audio is lost | Every 5 minutes, restart the source if no audio arrived for 10 seconds | `audio_restart_loss` |

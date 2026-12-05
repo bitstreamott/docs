@@ -33,6 +33,6 @@ The full end-to-end suite (`tests/e2e`) passes against a real Ubuntu 24.04 serve
 
 | Area | State |
 |---|---|
-| XC_VM migration (`POST /imports/xcvm`) | The endpoint accepts and records the request, but does not copy data yet. |
+| Migration from another panel (`POST /imports/panel`) | The endpoint accepts and records the request, but does not copy data yet. |
 
 Not in the first release at all: RTMP, MAG and Enigma2, transcoding, timeshift and catch-up, watch folders with TMDB.

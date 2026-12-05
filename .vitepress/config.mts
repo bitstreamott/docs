@@ -80,7 +80,7 @@ const enSidebar: DefaultTheme.Sidebar = [
       { text: 'When to use proxy servers', link: '/explanation/proxies' },
       { text: 'Why panel proxies', link: '/explanation/panel-proxies' },
       { text: 'Security model', link: '/explanation/security' },
-      { text: 'What we improved over XC_VM', link: '/explanation/vs-xcvm' },
+      { text: 'What we improved', link: '/explanation/improvements' },
       { text: 'Free, with a license', link: '/explanation/licensing' },
     ],
   },

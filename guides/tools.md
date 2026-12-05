@@ -1,6 +1,6 @@
 # Use the admin tools
 
-The **Tools** group in the side menu holds the pages that change many items at once: mass delete, mass edit, channel order, stream tools and quick tools. They follow XC_VM's tools, with more safety checks.
+The **Tools** group in the side menu holds the pages that change many items at once: mass delete, mass edit, channel order, stream tools and quick tools. They have extra safety checks.
 
 Every tool needs the `tools:write` permission plus the permission of what it changes, for example `streams:write` for live channels. `tools:write` is sensitive: only the Owner, or a role with `roles:delegate`, can give it. Resellers never see these pages, and the server answers them with 403. Every action is written to the audit log.
 

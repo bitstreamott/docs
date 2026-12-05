@@ -48,7 +48,7 @@ Every input feeds one ring buffer per channel. Every viewer reads from it.
 
 ## HLS built in Go
 
-XC_VM uses ffmpeg's tee muxer to write HLS files and a TS pipe at the same time. Bitstream does not. The node cuts HLS segments in memory from the ring buffer, at keyframes. Why:
+Older panels use ffmpeg's tee muxer to write HLS files and a TS pipe at the same time. Bitstream does not. The node cuts HLS segments in memory from the ring buffer, at keyframes. Why:
 
 - **One path for every input.** ffmpeg, LLOD and relays all get HLS the same way.
 - **The sequence never resets.** ffmpeg's HLS muxer starts at 0 each time it restarts, which breaks players. The Go segmenter keeps counting across source switches and restarts and adds `#EXT-X-DISCONTINUITY`.
@@ -59,7 +59,7 @@ The cost: segment length follows the source GOP. A source with a 10 second GOP g
 
 ## Health and fallback
 
-The node watches the TS itself, the same way for ffmpeg and LLOD. It uses the same rules as XC_VM. A run fails when no new video arrives for 60 seconds (15 seconds with fast detection), or when ffmpeg stops or the connection fails. That catches a dead source, a frozen picture and a provider sending empty packets. A late, bursty or slow source is never cut: a player waits through it, and so does the node. A slow source shows a warning instead. ffmpeg reconnects by itself after a short network drop.
+The node watches the TS itself, the same way for ffmpeg and LLOD. It uses the rules operators already know. A run fails when no new video arrives for 60 seconds (15 seconds with fast detection), or when ffmpeg stops or the connection fails. That catches a dead source, a frozen picture and a provider sending empty packets. A late, bursty or slow source is never cut: a player waits through it, and so does the node. A slow source shows a warning instead. ffmpeg reconnects by itself after a short network drop.
 
 On failure the next source starts at once. The better sources are probed in the background, and the node goes back to the main one after it stays healthy for 30 seconds. Each source backs off on its own (1 to 60 seconds, with jitter), and each node opens only a few sources at the same time, so a provider outage does not turn into a restart storm. See [fallback sources](/guides/fallback-sources).
 
@@ -69,7 +69,7 @@ On failure the next source starts at once. The better sources are probed in the 
 - ffmpeg probes only 1 MB and 0.5 seconds by default. If audio is missing, the node retries once with a big probe and remembers it.
 - The node does **not** use `-fflags nobuffer`, a common "low latency" flag. On ffmpeg 5 and later it adds a full GOP of delay with a small probe, because it drops the packets read while probing.
 
-Measured: ffmpeg's default probe costs 5 to 6 seconds on 5.x and later, and XC_VM pays it on every restart. With Bitstream's flags, ffmpeg 5.x and later start in about one GOP (2 seconds for a 2 second GOP), and 4.4 in about 0.5 seconds.
+Measured: ffmpeg's default probe costs 5 to 6 seconds on 5.x and later, and older panels pay it on every restart. With Bitstream's flags, ffmpeg 5.x and later start in about one GOP (2 seconds for a 2 second GOP), and 4.4 in about 0.5 seconds.
 
 ## Server tree
 

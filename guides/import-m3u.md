@@ -72,6 +72,6 @@ Cancel a running job with `POST /imports/{id}/cancel`. What was already created 
 | `match_existing` | When a channel with the same name exists in the same category: `skip` it, `update_sources`, or `add_source` as a fallback. |
 | `dry_run` | Only report what would change. |
 
-## Moving from XC_VM
+## Moving from another panel
 
-`POST /imports/xcvm` is in the API, but it does not migrate anything yet. It checks the request and records a failed job with a clear message. Nothing is changed and the database password is never stored. Until it is done, export an M3U from XC_VM and import it as above.
+`POST /imports/panel` is in the API, but it does not migrate anything yet. It checks the request and records a failed job with a clear message. Nothing is changed and the database password is never stored. Until it is done, export an M3U from the old panel and import it as above.

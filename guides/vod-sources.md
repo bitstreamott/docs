@@ -30,7 +30,7 @@ Pick the storage server and save. The server downloads the file into its VOD fol
 
 ## File already on the storage server (symlink)
 
-For files you already put on the storage server's disk. Type the full path. Bitstream uses the file where it is, without copying, which is what XC_VM's "create symlink" was for.
+For files you already put on the storage server's disk. Type the full path. Bitstream uses the file where it is, without copying, the same idea as a symlink.
 
 If you delete or move the original, the movie stops working.
 

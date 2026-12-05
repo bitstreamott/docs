@@ -1,10 +1,10 @@
-# What we improved over XC_VM
+# What we improved over older panels
 
-Bitstream covers the same ground as XC_VM: live channels, VOD, resellers, load balancers and an Xtream compatible client API. It is a clean rewrite, not a fork. We studied how XC_VM behaves, wrote down its weak spots, and designed around them. These are the ones that matter most to operators.
+Bitstream covers the same ground as the older Xtream style panels: live channels, VOD, resellers, load balancers and an Xtream compatible client API. It is a clean rewrite, not a fork. We studied how those panels behave, wrote down their weak spots, and designed around them. These are the ones that matter most to operators.
 
 ## Load balancers and nodes
 
-| XC_VM | Bitstream |
+| Older panels | Bitstream |
 |---|---|
 | Every load balancer gets the main MySQL and Redis passwords, and ports 3306 and 6379 are open to the fleet. One compromised server exposes the whole panel. | Nodes have no database access. They talk to the control over mutual TLS on one port. |
 | One shared secret signs every viewer token and authorizes every server. | Each node has its own secret. A token only works on the node it was signed for. |
@@ -13,7 +13,7 @@ Bitstream covers the same ground as XC_VM: live channels, VOD, resellers, load b
 
 ## Stream engine
 
-| XC_VM | Bitstream |
+| Older panels | Bitstream |
 |---|---|
 | PHP builds ffmpeg command lines as strings and tracks processes with pid files and `kill -9`. Custom ffmpeg text is effectively run by a shell. | Go owns the processes directly (process group, clean stop). No shell. Extra flags only from an allowlist. |
 | HLS through ffmpeg's tee muxer. Sequence numbers reset on every restart, and a dead pipe can go unnoticed. | HLS built in Go from the ring buffer, continuous across restarts and source switches. |
@@ -24,7 +24,7 @@ Bitstream covers the same ground as XC_VM: live channels, VOD, resellers, load b
 
 ## Connections and limits
 
-| XC_VM | Bitstream |
+| Older panels | Bitstream |
 |---|---|
 | Redis records have no TTL. A restart wipes every live viewer and limits stop being enforced. | Every key has a TTL or an owner. After a restart, nodes report their sessions again within 10 seconds. |
 | Connection checks read whole sets on hot paths. | One atomic Lua script per reservation. |
@@ -33,7 +33,7 @@ Bitstream covers the same ground as XC_VM: live channels, VOD, resellers, load b
 
 ## Client API
 
-| XC_VM | Bitstream |
+| Older panels | Bitstream |
 |---|---|
 | Playlist and redirect hosts come from the request `Host` header. | URLs come only from your settings. |
 | Every refusal on `get.php`, `xmltv.php` and stream URLs is the same 404 page. | Clear status codes with an `X-BS-Error` code: expired, banned, restricted, connection limit and so on. |
@@ -43,7 +43,7 @@ Bitstream covers the same ground as XC_VM: live channels, VOD, resellers, load b
 
 ## Panel and data
 
-| XC_VM | Bitstream |
+| Older panels | Bitstream |
 |---|---|
 | Roles live on groups, unmapped pages are allowed by default. | Explicit roles, deny by default, one permission check per route. |
 | The admin API has a raw `mysql_query` action. | No raw SQL. Every action is in the OpenAPI contract and the audit log. |
@@ -52,4 +52,4 @@ Bitstream covers the same ground as XC_VM: live channels, VOD, resellers, load b
 
 ## Not there yet
 
-XC_VM has some things this first version does not: RTMP, MAG and Enigma2 devices, transcoding, timeshift and catch-up, and watch folders. They are planned for a later release.
+Older panels have some things this version does not: RTMP, MAG and Enigma2 devices, transcoding and watch folders. They are planned for a later release.

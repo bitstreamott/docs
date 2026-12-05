@@ -57,7 +57,7 @@ Data lives in PostgreSQL. Live state (connections, rate limits, node stats) live
 - **New here?** Follow [Install your first server](/tutorials/install). It puts the control and a node on one machine.
 - **Want to understand the design?** Read the [architecture overview](/explanation/architecture) and [how a viewer connects](/explanation/viewer-flow).
 - **Writing an integration?** Go to the [admin API reference](/reference/admin-api) and the [client API reference](/reference/client-api).
-- **Coming from XC_VM?** See [what we improved](/explanation/vs-xcvm).
+- **Coming from another panel?** See [what we improved](/explanation/improvements).
 
 ## Project status
 

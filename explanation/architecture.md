@@ -43,7 +43,7 @@ The parts only talk through a few written contracts:
 
 ## Why this shape
 
-- **Nodes are cheap and safe to add.** A node holds no database credentials and no client passwords. If one is compromised, the attacker gets a few streams, not your business. In XC_VM every load balancer had the main MySQL and Redis passwords.
+- **Nodes are cheap and safe to add.** A node holds no database credentials and no client passwords. If one is compromised, the attacker gets a few streams, not your business. In older panels every load balancer had the main MySQL and Redis passwords.
 - **One place decides.** Connection limits are counted atomically in Redis by the control, so two nodes can never both let the same line in past its limit.
 - **Nodes keep working.** If the control or Redis goes down, viewers already watching keep watching. Only new connections fail, and they fail closed.
 
