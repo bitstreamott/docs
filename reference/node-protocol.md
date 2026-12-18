@@ -98,6 +98,7 @@ rev: 42
 node_id: "..."
 settings:
   ip_check: prefix
+  ip_check_vod: "off"
 streams:
   - id: 101
     name: Sports HD
@@ -121,7 +122,8 @@ The same YAML is what a node reads from `streams_file` in standalone mode.
 
 | Key | Default | Meaning |
 |---|---|---|
-| `ip_check` | `prefix` | `off`, `prefix` (/24 IPv4, /64 IPv6) or `exact`. Skipped when the IP family changes. |
+| `ip_check` | `prefix` | Live, radio and catch-up: `off`, `prefix` (/24 IPv4, /64 IPv6) or `exact`. A change between IPv4 and IPv6 is refused. |
+| `ip_check_vod` | `off` | The same check for movies and episodes. |
 | `resume_window_sec` | `300` | How long a session can reconnect with the same token after the last byte. |
 | `segment_sec` | `4` | HLS target segment length. |
 | `playlist_size` | `4` | HLS segments in the playlist. |
