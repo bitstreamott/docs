@@ -72,14 +72,9 @@ Then open `http://127.0.0.1:2082/<access code>/` on your computer.
 
 [Tailscale](https://tailscale.com) is a private network between your devices and the server. With it, the admin login can leave the public internet while everything else stays on the domain.
 
-1. Install Tailscale on the panel server, as root:
+1. In the panel, open **Security, Tailscale** and click **Install Tailscale**. Only an owner can do it, with the password and a 2FA code. When it ends, click **Connect** and open the login link the panel shows. Approve with your Tailscale account. Install Tailscale on your computer too and sign in with the same account.
 
-   ```bash
-   curl -fsSL https://tailscale.com/install.sh | sh
-   tailscale up
-   ```
-
-   Sign in with your Tailscale account when asked. Install Tailscale on your computer too and sign in with the same account.
+   Without the setup helper (older installs), install it by hand on the server, as root: `curl -fsSL https://tailscale.com/install.sh | sh`, then `tailscale up`.
 
 2. In the panel, open **Security, Tailscale**. It shows the server's Tailscale address, for example `http://100.101.102.103:2082/`. Over Tailscale the panel opens without the access code at the end of the address.
 3. Open the panel by that address. Then turn on **Admins only through Tailscale**. The panel refuses to turn it on from outside Tailscale, so you cannot lock yourself out by mistake.
@@ -88,7 +83,7 @@ With it on:
 
 - Admins sign in and use the panel only through Tailscale, from the server itself, or from an IP let in with `bs-access allow`. On the domain, an admin gets "Admins can use the panel only through Tailscale".
 - Resellers still sign in on the domain.
-- API keys, the legacy XUI API (Sigma) and the client API (apps and playlists) are not affected.
+- API keys, the legacy XUI API and the client API (apps and playlists) are not affected.
 
 The check uses the address that really connected to the server, never a forwarded header, so it cannot be faked through Cloudflare.
 

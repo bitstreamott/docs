@@ -1,6 +1,6 @@
 # Legacy API (XUI)
 
-The legacy API lets software written for the XUI.one and XC_VM admin API, such as Sigma and other billing panels, work with Bitstream without changes. It accepts the same URLs, parameters and actions, and answers with the same envelopes, column names and value formats. It covers the actions these clients use in practice, not the whole XUI API.
+The legacy API lets software written for the XUI.one and XC_VM admin API, such as billing panels, work with Bitstream without changes. It accepts the same URLs, parameters and actions, and answers with the same envelopes, column names and value formats. It covers the actions these clients use in practice, not the whole XUI API.
 
 For new integrations, use the [Admin API](./admin-api.md) with a normal key (see [API keys and request signing](../guides/api-keys.md)).
 
@@ -9,7 +9,7 @@ For new integrations, use the [Admin API](./admin-api.md) with a normal key (see
 1. In the panel, open **Security**, **API keys** and click **Create key**.
 2. Pick the type **Legacy (XUI / XC_VM)**, a name, the permissions the client needs, the allowed IPs and, if you want, an expiry date.
 3. Save. The panel shows the key once, together with the ready URL for the client: `<base URL>?api_key=<key>`. Copy both now.
-4. Paste the URL into Sigma or the other client, as you would for an XUI panel.
+4. Paste the URL into the client, as you would for an XUI panel.
 
 The first legacy key turns the legacy API on. The **Legacy API (XUI)** block on the same page shows its state, the base URLs and the supported actions. An admin can turn it off there, or change its access code.
 
