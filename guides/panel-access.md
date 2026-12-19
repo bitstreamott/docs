@@ -68,6 +68,40 @@ ssh -L 2082:127.0.0.1:2082 root@203.0.113.10
 
 Then open `http://127.0.0.1:2082/<access code>/` on your computer.
 
+## Admins only through Tailscale
+
+[Tailscale](https://tailscale.com) is a private network between your devices and the server. With it, the admin login can leave the public internet while everything else stays on the domain.
+
+1. Install Tailscale on the panel server, as root:
+
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   tailscale up
+   ```
+
+   Sign in with your Tailscale account when asked. Install Tailscale on your computer too and sign in with the same account.
+
+2. In the panel, open **Security, Tailscale**. It shows the server's Tailscale address, for example `http://100.101.102.103:2082/`. Over Tailscale the panel opens without the access code at the end of the address.
+3. Open the panel by that address. Then turn on **Admins only through Tailscale**. The panel refuses to turn it on from outside Tailscale, so you cannot lock yourself out by mistake.
+
+With it on:
+
+- Admins sign in and use the panel only through Tailscale, from the server itself, or from an IP let in with `bs-access allow`. On the domain, an admin gets "Admins can use the panel only through Tailscale".
+- Resellers still sign in on the domain.
+- API keys, the legacy XUI API (Sigma) and the client API (apps and playlists) are not affected.
+
+The check uses the address that really connected to the server, never a forwarded header, so it cannot be faked through Cloudflare.
+
+### Turn it off from the server
+
+If you lose Tailscale access, connect to the panel server by SSH and run, as root:
+
+```bash
+bs-access tailscale off
+```
+
+Admins can sign in by the domain again right away (bs-control restarts). `bs-access tailscale` alone shows whether the rule is on.
+
 ## Restart services or the server
 
 **Settings, Restart** in the panel. Only an owner can use it, with the password and a 2FA code each time. Every restart is written to the audit log.
