@@ -70,7 +70,9 @@ Then open `http://127.0.0.1:2082/<access code>/` on your computer.
 
 ## Admins only through Tailscale
 
-[Tailscale](https://tailscale.com) is a private network between your devices and the server. With it, the admin login can leave the public internet while everything else stays on the domain.
+[Tailscale](https://tailscale.com) creates a private network of your own, between your devices and the panel server. Devices outside that network cannot reach it.
+
+With **Admins only through Tailscale** on, the admin panel is closed to outside access. It no longer opens from the public domain or from any other address on the internet. Only devices connected to your Tailscale network can sign in as admin. Resellers, API keys and the client API keep working on the public domain as before.
 
 1. In the panel, open **Security, Tailscale** and click **Install Tailscale**. Only an owner can do it, with the password and a 2FA code. When it ends, click **Connect** and open the login link the panel shows. Approve with your Tailscale account. Install Tailscale on your computer too and sign in with the same account.
 
