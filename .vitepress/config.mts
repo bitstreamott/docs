@@ -58,6 +58,7 @@ const enSidebar: DefaultTheme.Sidebar = [
     items: [
       { text: 'Admin API', link: '/reference/admin-api' },
       { text: 'Client API (Xtream)', link: '/reference/client-api' },
+      { text: 'Legacy API (XUI)', link: '/reference/legacy-api' },
       { text: 'Configuration', link: '/reference/configuration' },
       { text: 'Node protocol', link: '/reference/node-protocol' },
       { text: 'Redis keys', link: '/reference/redis' },

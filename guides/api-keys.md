@@ -2,6 +2,8 @@
 
 Use an API key when a script, a billing system or an AI agent talks to Bitstream. A key acts as the user who made it, limited to the scopes you give it. A reseller key can never do more than that reseller can.
 
+Software made for XUI or XC_VM, such as Sigma, needs a key of the type **Legacy (XUI / XC_VM)** instead. See [Legacy API (XUI)](../reference/legacy-api.md).
+
 ## Who can have keys
 
 Staff can create keys when their role has `apikeys:write` (see [Permissions and roles](./roles.md)). For resellers, API keys are a group permission (`apikeys:read` and `apikeys:write`), and it is **off** by default. Turn it on for a group under **Groups & permissions** in the panel when you want resellers to run bots or billing scripts.

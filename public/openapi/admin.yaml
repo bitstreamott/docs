@@ -777,7 +777,7 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '502':
+        '503':
           description: Cloudflare could not be reached (`cloudflare_unreachable`) or failed (`cloudflare_error`).
           content:
             application/json:
@@ -877,7 +877,7 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '502':
+        '503':
           description: Cloudflare could not be reached (`cloudflare_unreachable`) or failed (`cloudflare_error`).
           content:
             application/json:
@@ -926,7 +926,7 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '502':
+        '503':
           description: Cloudflare (`cloudflare_unreachable`, `cloudflare_error`) or the license server (`license_server_unreachable`, `license_rejected`) could not be used. Nothing was created; try again.
           content:
             application/json:
@@ -2870,7 +2870,8 @@ paths:
       description: |-
         Live channels (kind live). Radios and created channels have their own lists; every other `/streams/{id}/...` action works for all three kinds.
 
-        Sortable fields: position, name, id, created_at, clients.
+        Sortable fields: position, name, id, created_at, clients, uptime. `uptime` lists the newest on air first and `-uptime` the oldest;
+        channels off air come last either way.
 
         Roles: `admin`. API key scopes: `streams:read`.
       x-roles:
@@ -2894,12 +2895,14 @@ paths:
           format: int64
       - name: health
         in: query
-        description: Filter by health color.
+        description: Filter by health color. `live` is on air from any source (the summary's online count). `backup` is on air from a backup source.
         schema:
           type: string
           examples:
-          - green
+          - live
           enum:
+          - live
+          - backup
           - green
           - yellow
           - red
@@ -3186,7 +3189,7 @@ paths:
       - Created channels
       summary: Create a createdChannel
       description: |-
-        Fails with `400 incompatible_items` and the offending item ids when items do not share codec parameters.
+        Items of different formats are saved. Run `POST /created-channels/precheck` to find them.
 
         Roles: `admin`. API key scopes: `streams:write`.
       x-roles:
@@ -3214,6 +3217,66 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /created-channels/precheck:
+    post:
+      operationId: precheckCreatedChannel
+      tags:
+      - Created channels
+      summary: Check the items of a 24/7 channel
+      description: |-
+        Probes the items that have no exact length yet (all of them with `refresh`) on a server and stores the result. Reports items whose
+        format differs from the one most items use, items that could not be read and items with no known length. Never blocks a save. Up to
+        200 items are probed per call; the rest come back as `not_checked`.
+
+        The channel plays as if on air since its last list change: on each start it opens the item and the second the clock points to. That
+        needs the exact length of every item.
+
+        Roles: `admin`. API key scopes: `streams:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - items
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CreatedChannelItem'
+                refresh:
+                  type: boolean
+                  description: Probe every item again.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total_duration_ms:
+                    type: integer
+                    format: int64
+                    examples:
+                    - 86400000
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CreatedChannelPrecheckItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /created-channels/{id}:
@@ -3885,6 +3948,8 @@ paths:
                   type: integer
                   format: int64
                   description: Defaults to the first online node.
+                network:
+                  $ref: '#/components/schemas/SourceNetwork'
       responses:
         '200':
           description: OK
@@ -5022,7 +5087,10 @@ paths:
       tags:
       - Imports
       summary: Import an M3U playlist
-      description: 'Roles: `admin`. API key scopes: `streams:write`, `vod:write`.'
+      description: |-
+        Imports channels, radios, movies and series from an M3U playlist (`url` or a file). When `url` is an Xtream compatible playlist (`get.php?username=...&password=...` or `/playlist/{user}/{pass}/m3u_plus`), the panel reads that provider's `player_api` instead of the M3U: categories, real season and episode numbers, and every series, one `get_series_info` call per series (progress stage `reading_series`). Items read this way are created as the provider lists them: a movie or series is not merged with another item of the same name. A plain M3U is read up to 1 000 000 entries; past that the job warns. A dry run keeps what it read for one hour: the real run with the same `url`, `kinds` and `use_api` reuses it instead of reading the provider again (result `from_preview: 1`).
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
       x-roles:
       - admin
       x-required-scopes:
@@ -5055,6 +5123,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          description: 'import_running: another import (not a preview) is still running. Wait for it or cancel it.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /imports/panel:
@@ -5183,6 +5257,319 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sync/sources:
+    get:
+      operationId: listSyncSources
+      tags:
+      - Imports
+      summary: List sync sources
+      description: |-
+        Sources the panel copies on a schedule (Sincronizador), each with its last run.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SyncSource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    post:
+      operationId: createSyncSource
+      tags:
+      - Imports
+      summary: Create a sync source
+      description: |-
+        Same reading as the M3U import: an Xtream compatible URL is read through its `player_api`, a year in parentheses leaves the name. An item whose URL already exists in the panel is not created. Items a source created and the source no longer lists are deleted on the next run; a run that reads nothing, or reads a kind only in part, deletes nothing. Only one enabled source may copy each kind, and runs go one at a time.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncSourceInput'
+      responses:
+        '201':
+          description: The source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncSource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: '`sync_kind_taken`: another enabled source already copies one of these kinds. `details.name` names it.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sync/sources/{id}:
+    put:
+      operationId: updateSyncSource
+      tags:
+      - Imports
+      summary: Replace a sync source
+      description: |-
+        A new `url` rewrites the address, and for Xtream panels the user and password, in every item the source created, so the next run keeps them.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncSourceInput'
+      responses:
+        '200':
+          description: The source.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncSource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`sync_kind_taken`: another enabled source already copies one of these kinds. `details.name` names it.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: deleteSyncSource
+      tags:
+      - Imports
+      summary: Delete a sync source
+      description: |-
+        The items it created stay in the panel.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sync/sources/{id}/run:
+    post:
+      operationId: runSyncSource
+      tags:
+      - Imports
+      summary: Sync a source now
+      description: |-
+        Puts the source first in line. Runs are import jobs of kind `sync`; the source shows its `last_job`.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '202':
+          description: Queued.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sync/sources/{id}/balance:
+    post:
+      operationId: balanceSyncSource
+      tags:
+      - Imports
+      summary: Check the accounts of a source now
+      description: |-
+        For a source with `xtream_multi`. Each account is read through `player_api` (status, expiry, connections). Items of an expired, disabled or unreachable account move to working accounts. An account at 80 % or more of its connections gives its busiest items to accounts with room. The check runs on its own every `balance_interval_min` minutes; this puts it first in line. The result lands in `last_balance`.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '202':
+          description: Queued.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`sync_not_multi`: the source does not use several Xtream accounts.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /sync/sources/{id}/added:
+    get:
+      operationId: listSyncSourceAdded
+      tags:
+      - Imports
+      summary: What the last sync created
+      description: |-
+        Items the last run of the source created: channels, movies, series and episodes that carry the source and were created while that run ran. Oldest first, at most 1000; `total` counts all. Removed items are only counted in `last_job.result.removed`.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SyncAddedItem'
+                  total:
+                    type: integer
+                required:
+                - data
+                - total
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /sync/groups:
+    post:
+      operationId: listSyncGroups
+      tags:
+      - Imports
+      summary: Read the categories of a source
+      description: |-
+        Lists the provider categories per kind, for picking which ones to copy.
+
+        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - vod:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - url
+              properties:
+                url:
+                  type: string
+                  format: uri
+                kinds:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/SyncKind'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - groups
+                properties:
+                  groups:
+                    type: object
+                    description: Category names per kind (live, movie, series, radio).
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '503':
+          description: '`source_unreachable`: the source could not be read.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /epg/sources:
@@ -5885,7 +6272,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '502':
+        '503':
           description: The SSH server could not be reached (`ssh_unreachable`).
           content:
             application/json:
@@ -6184,6 +6571,13 @@ paths:
       - $ref: '#/components/parameters/Id'
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/PerPage'
+      - name: stream_ids
+        in: query
+        description: Only these channels, comma separated (up to 500).
+        schema:
+          type: string
+          examples:
+          - 7,12,40
       - name: state
         in: query
         schema:
@@ -6465,6 +6859,8 @@ paths:
       description: |-
         From Redis, near real time. Resellers see connections of lines in their tree.
 
+        `q` searches the line, content, IP, ISP name, ASN (`28573` or `AS28573`), country code, domain, server and user agent.
+
         Sortable fields: started_at, bytes_out, bitrate_kbps.
 
         Roles: `admin`, `reseller`. API key scopes: `connections:read`.
@@ -6515,6 +6911,15 @@ paths:
         in: query
         schema:
           type: string
+      - name: output
+        in: query
+        description: Only sessions in this format.
+        schema:
+          type: string
+          enum:
+          - ts
+          - hls
+          - dash
       - name: country_code
         in: query
         schema:
@@ -6764,6 +7169,11 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: host
+        in: query
+        description: Only sessions on this domain (the host the player asked the server for).
+        schema:
+          type: string
       - name: ip
         in: query
         schema:
@@ -9015,6 +9425,12 @@ paths:
                   type: boolean
                 auto_sync:
                   type: boolean
+                domains:
+                  type: array
+                  maxItems: 20
+                  description: The whole domain list, replacing the saved one. Saving adds `<prefix>.<domain>` to every server a domain covers and removes it from servers it no longer covers.
+                  items:
+                    $ref: '#/components/schemas/CloudflareDomain'
               minProperties: 1
       responses:
         '200':
@@ -9213,6 +9629,95 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /cloudflare/prepare:
+    post:
+      operationId: prepareCloudflare
+      tags:
+      - Cloudflare
+      summary: Test Cloudflare and add missing domains
+      description: |-
+        Run before saving the domains plan or a server's domains. It tests the saved key, then makes sure each host has its domain in Cloudflare and in `cloudflare.domains`. A domain the account does not have is added to it and stays `pending` until the registrar points at its name servers. `node_id` marks a streaming host: the domain then covers that server. Without a saved key it answers `connected: false` and changes nothing. Errors: `400 cloudflare_token_invalid`, `400 cloudflare_zone_refused`, `502 cloudflare_unreachable`.
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hosts:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: object
+                    properties:
+                      host:
+                        type: string
+                        examples:
+                        - s1.example.com
+                      node_id:
+                        type: integer
+                        format: int64
+                        description: The server this streaming host belongs to. Empty or 0 for panel, API and client hosts.
+                    required:
+                    - host
+              required:
+              - hosts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  connected:
+                    type: boolean
+                    description: A Cloudflare key is saved.
+                  pending:
+                    type: array
+                    description: Domains waiting for their name servers at the registrar.
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          examples:
+                          - example.com
+                        status:
+                          type: string
+                          examples:
+                          - pending
+                        name_servers:
+                          type: array
+                          items:
+                            type: string
+                      required:
+                      - name
+                      - status
+                      - name_servers
+                required:
+                - connected
+                - pending
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          description: Cloudflare could not be reached (`cloudflare_unreachable`) or failed (`cloudflare_error`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /panel-edges:
     get:
       operationId: listPanelEdges
@@ -9400,7 +9905,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
-        '502':
+        '503':
           description: Cloudflare returned an error (cloudflare_error).
           content:
             application/json:
@@ -9801,7 +10306,7 @@ paths:
       - AI
       summary: Update AI provider settings
       description: |-
-        The key is tested with a tiny request before saving.
+        The key is tested with a tiny request before saving. When the provider refuses that request for another reason than the key (an unknown model, a wrong URL), the answer is `422 ai_request_rejected` with the provider's message.
 
         Roles: `admin`. API key scopes: `settings:write`.
       x-roles:
@@ -9827,6 +10332,12 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          description: The provider refused the test request (`ai_request_rejected`); the message says why.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /ai/explain:
@@ -9906,6 +10417,14 @@ paths:
         description: Admins only. Every key of every user.
         schema:
           type: boolean
+      - name: kind
+        in: query
+        description: Only keys of this kind.
+        schema:
+          type: string
+          enum:
+          - native
+          - legacy
       responses:
         '200':
           description: OK
@@ -10066,6 +10585,7 @@ paths:
       summary: Rotate an API key secret
       description: |-
         Issues a new secret with the same prefix id, scopes and settings. The old secret stops working after `grace_seconds`.
+        A legacy key gets a new 32 character key.
 
         Roles: `admin`, `reseller`. API key scopes: `apikeys:write`.
       x-roles:
@@ -10103,6 +10623,107 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /legacy-api:
+    get:
+      operationId: getLegacyApi
+      tags:
+      - API keys
+      summary: Legacy API (XUI / XC_VM compatible)
+      description: |-
+        State of the legacy API: whether it answers, its access code, the base URLs to give to XUI clients
+        (`<url>?api_key=<legacy key>&action=<action>`), the `legacy:*` scopes a legacy key can hold and the actions it serves.
+        The access code is separate from the panel's and is created on first read. The wire protocol is in legacy-api.md.
+
+        Roles: `admin`, `reseller`. API key scopes: `apikeys:read`.
+      x-roles:
+      - admin
+      - reseller
+      x-required-scopes:
+      - apikeys:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyApi'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    patch:
+      operationId: updateLegacyApi
+      tags:
+      - API keys
+      summary: Turn the legacy API on or off
+      description: |-
+        Off: requests to the legacy code get the same blank page as any unknown path. Keys are kept. Bearer token only.
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+              required:
+              - enabled
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyApi'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /legacy-api/rotate-code:
+    post:
+      operationId: rotateLegacyApiCode
+      tags:
+      - API keys
+      summary: New legacy access code
+      description: |-
+        Replaces the legacy access code at once. The old URL stops working; clients need the new one. Keys are kept.
+        Bearer token only.
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegacyApi'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /audit-log:
@@ -10234,7 +10855,7 @@ paths:
                 $ref: '#/components/schemas/Error'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-        '502':
+        '503':
           description: The license server could not be reached (`license_server_unreachable`) or refused (`license_rejected`).
           content:
             application/json:
@@ -11362,6 +11983,87 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /tmdb/review/ai:
+    get:
+      operationId: getTmdbAiReview
+      tags:
+      - TMDB
+      summary: State of the AI review
+      description: |-
+        `available` is true when AI is turned on with an API key, so the panel offers the action only then. `job` is the last run (kept 24 hours) or null.
+
+        Roles: `admin`. API key scopes: `vod:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - vod:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  available:
+                    type: boolean
+                  job:
+                    oneOf:
+                    - $ref: '#/components/schemas/TmdbAiReviewJob'
+                    - type: 'null'
+                required:
+                - available
+                - job
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: startTmdbAiReview
+      tags:
+      - TMDB
+      summary: Let the AI resolve the review queue
+      description: |-
+        Sends the review items that have candidates to the configured AI model, 20 at a time, and applies a candidate only when the model is sure and the candidate is in the item's list. Items it is not sure about stay in the queue. It never marks "none of these". Runs in the background, one at a time; poll the GET for progress. Each applied match is audited as `<kind>.tmdb_review` with `by: ai`. The provider is billed on the owner's AI account.
+
+        Roles: `admin`. API key scopes: `vod:write`, `ai:use`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - vod:write
+      - ai:use
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - movie
+                  - series
+                  description: Only this kind. Empty or missing reviews both.
+      responses:
+        '202':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TmdbAiReviewJob'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: '`ai_not_configured`, `ai_review_running` or `nothing_to_review`.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /movies/{id}/tmdb-refresh:
     post:
       operationId: refreshMovieTmdb
@@ -12784,7 +13486,7 @@ paths:
       - Series
       summary: Mass edit episodes
       description: |-
-        The only action is `update` (mass edit, see `VodMassEdit`; episodes take `enabled`, `rating` and `container`).
+        The only action is `update` (mass edit, see `VodMassEdit`; episodes take `enabled`, `rating`, `container` and `direct_source`).
 
         Roles: `admin`. API key scopes: `vod:write`.
       x-roles:
@@ -13218,7 +13920,7 @@ paths:
       - Tools
       summary: Find and replace in source URLs
       description: |-
-        Replaces a plain text (at least 3 characters) in the source URLs of live channels and radios, for example an old provider host by a new one. Filter by `kind`, `category_id` or `node_id`. `apply: false` is the preview: counts and up to 20 samples. URLs in the answer and in the audit log are redacted (no user info, path segments or query). `400 validation_failed` when the result would not be a valid source URL. Running streams switch on their next fallback; restart them to switch now.
+        Replaces a plain text (at least 3 characters) in the source URLs of live channels and radios, movies and series episodes (`targets`), for example an old provider host by a new one. Filter by `kind`, `category_id` or `node_id`. `kind` and `node_id` apply to channels only. A `category_id` applies to the items of its kind (a movie category to movies, a series category to episodes) and leaves the other targets unfiltered. Local files are never changed. `apply: false` is the preview: counts and up to 20 samples. URLs in the answer and in the audit log are redacted (no user info, path segments or query). `400 validation_failed` when the result would not be a valid source URL. Running streams switch on their next fallback; restart them to switch now.
 
         Roles: `admin`. API key scopes: `tools:write`, `streams:write`.
       x-roles:
@@ -13240,8 +13942,15 @@ paths:
                 replace:
                   type: string
                   maxLength: 512
+                targets:
+                  type: array
+                  description: Where to replace. Default `[channels]`.
+                  items:
+                    type: string
+                    enum: [channels, movies, episodes]
                 kind:
                   type: string
+                  description: Channels only.
                   enum: [live, radio]
                 category_id:
                   type: integer
@@ -13263,7 +13972,13 @@ paths:
                 properties:
                   sources:
                     type: integer
+                    description: URLs that match, all targets together.
                   streams:
+                    type: integer
+                    description: Channels with at least one matching source.
+                  movies:
+                    type: integer
+                  episodes:
                     type: integer
                   applied:
                     type: boolean
@@ -13275,6 +13990,10 @@ paths:
                         stream_id:
                           type: integer
                           format: int64
+                          description: The channel, movie or episode id (see type).
+                        type:
+                          type: string
+                          enum: [channel, movie, episode]
                         name:
                           type: string
                         before:
@@ -13282,7 +14001,7 @@ paths:
                         after:
                           type: string
                       required: [stream_id, name, before, after]
-                required: [sources, streams, applied, samples]
+                required: [sources, streams, movies, episodes, applied, samples]
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -15062,6 +15781,52 @@ components:
           type: integer
           format: int32
           description: Link this TMDB title before refreshing. Omit to use the saved one.
+    TmdbAiReviewJob:
+      type: object
+      required:
+      - status
+      - kind
+      - total
+      - done
+      - matched
+      - error
+      - started_at
+      - finished_at
+      properties:
+        status:
+          type: string
+          enum:
+          - running
+          - done
+          - failed
+        kind:
+          type:
+          - string
+          - 'null'
+          enum:
+          - movie
+          - series
+          - null
+        total:
+          type: integer
+          description: Items sent to the AI (review items with candidates).
+        done:
+          type: integer
+        matched:
+          type: integer
+          description: Items the AI resolved.
+        error:
+          type:
+          - string
+          - 'null'
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
     TmdbReviewItem:
       type: object
       properties:
@@ -15277,6 +16042,15 @@ components:
           - 42
           format: int64
           readOnly: true
+        kind:
+          type: string
+          description: |-
+            `native`: a `bsk_` key for this API (/api/v1). `legacy`: a 32 character key for the legacy API (XUI / XC_VM
+            compatible, see GET /legacy-api and legacy-api.md). Each kind works only on its own API.
+          enum:
+          - native
+          - legacy
+          readOnly: true
         prefix:
           type: string
           examples:
@@ -15324,7 +16098,9 @@ components:
           type: array
           items:
             type: string
-          description: Must be a subset of your own permissions.
+          description: |-
+            Must be a subset of your own permissions. Legacy keys take `legacy:*` scopes (GET /legacy-api lists them);
+            each one needs the native scopes behind it, and some are for admins or the owner only.
           examples:
           - - lines:read
             - lines:write
@@ -15358,6 +16134,70 @@ components:
       - created_at
       - name
       - scopes
+      - kind
+    LegacyApi:
+      type: object
+      description: The legacy API (XUI / XC_VM compatible admin API).
+      properties:
+        enabled:
+          type: boolean
+          description: The legacy API answers. Turned on by the first legacy key.
+        access_code:
+          type: string
+          description: First path segment of the legacy API, separate from the panel access code.
+          examples:
+          - k3v9q2m8x1pa
+        urls:
+          type: array
+          items:
+            type: string
+            examples:
+            - https://panel.example.com/k3v9q2m8x1pa/
+          description: Base URLs to give to XUI clients (API host first, then the panel host when different).
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegacyScope'
+        actions:
+          type: array
+          items:
+            type: string
+            examples:
+            - create_line
+          description: The XUI actions served.
+      required:
+      - enabled
+      - access_code
+      - urls
+      - scopes
+      - actions
+    LegacyScope:
+      type: object
+      description: A permission of a legacy key.
+      properties:
+        name:
+          type: string
+          examples:
+          - legacy:lines:write
+        description:
+          type: string
+        native_scopes:
+          type: array
+          items:
+            type: string
+          description: Native scopes it acts with. The key owner must hold them all.
+        admin_only:
+          type: boolean
+          description: Only admins may put it on a key.
+        sensitive:
+          type: boolean
+          description: Only the owner or roles:delegate may put it on a key.
+      required:
+      - name
+      - description
+      - native_scopes
+      - admin_only
+      - sensitive
     ApiKeyCreate:
       type: object
       description: Fields accepted when creating a ApiKey. Omitted optional fields take the defaults shown.
@@ -15367,11 +16207,22 @@ components:
           examples:
           - Billing integration
           maxLength: 100
+        kind:
+          type: string
+          description: |-
+            `legacy` creates a key for the legacy API (XUI / XC_VM compatible). Its scopes are `legacy:*` names from GET
+            /legacy-api, it cannot sign requests, and the first legacy key turns the legacy API on.
+          enum:
+          - native
+          - legacy
+          default: native
         scopes:
           type: array
           items:
             type: string
-          description: Must be a subset of your own permissions.
+          description: |-
+            Must be a subset of your own permissions. Legacy keys take `legacy:*` scopes (GET /legacy-api lists them);
+            each one needs the native scopes behind it, and some are for admins or the owner only.
           examples:
           - - lines:read
             - lines:write
@@ -15405,7 +16256,7 @@ components:
         properties:
           key:
             type: string
-            description: 'Full key, shown once: bsk_<prefix>_<secret>.'
+            description: 'Full key, shown once: bsk_<prefix>_<secret>, or 32 letters and digits for a legacy key.'
             examples:
             - bsk_a1b2c3d4_Q2xvdWQgc2VjcmV0IGtleSBleGFtcGxl
         required:
@@ -15435,7 +16286,9 @@ components:
           type: array
           items:
             type: string
-          description: Must be a subset of your own permissions.
+          description: |-
+            Must be a subset of your own permissions. Legacy keys take `legacy:*` scopes (GET /legacy-api lists them);
+            each one needs the native scopes behind it, and some are for admins or the owner only.
           examples:
           - - lines:read
             - lines:write
@@ -16064,6 +16917,13 @@ components:
           type: boolean
         priority_backup:
           type: boolean
+        hot_standby:
+          type: boolean
+        hot_standby_schedule:
+          type: array
+          maxItems: 28
+          items:
+            $ref: '#/components/schemas/StandbyWindow'
         is_adult:
           type: boolean
         custom_sid:
@@ -16100,7 +16960,7 @@ components:
     VodMassEdit:
       type: object
       description: '`params` of the movies, series and episodes bulk `update` action. A field left out stays as it is. Movies take every field,
-        series all but `container`, episodes `enabled`, `rating` and `container`. TMDB re-fetch is `POST /tmdb/refresh`.'
+        series all but `container`, episodes `enabled`, `rating`, `container` and `direct_source`. TMDB re-fetch is `POST /tmdb/refresh`.'
       properties:
         category_id:
           type:
@@ -16129,6 +16989,10 @@ components:
         is_adult:
           type: boolean
           description: Movies and series only.
+        direct_source:
+          type: boolean
+          description: Episodes only. True sends players to the source URL itself; false delivers through a server (stream proxy).
+            Episodes stored on a storage server (local files) cannot be direct.
     VodBulkUpdateRequest:
       type: object
       properties:
@@ -16885,9 +17749,47 @@ components:
           type: string
           examples:
           - ''
+        domains:
+          type: array
+          description: Cloudflare domains the panel uses, in order. Each server's main domain is the first domain that covers it; the others follow in list order. Before a list is saved it holds the one zone of `zone_id`, covering the panel and every server. `zone_id` and `zone_name` follow the first domain with `panel`.
+          items:
+            $ref: '#/components/schemas/CloudflareDomain'
       required:
       - token_set
       - auto_sync
+    CloudflareDomain:
+      type: object
+      description: One Cloudflare zone of the account. Each host is synced in the domain it ends with (the longest match).
+      properties:
+        zone_id:
+          type: string
+          examples:
+          - 023e105f4ecef8ad9ca31a8372d0c353
+        name:
+          type: string
+          readOnly: true
+          description: Zone name, read from Cloudflare.
+          examples:
+          - example.com
+        panel:
+          type: boolean
+          description: Panel, API, reseller panel and client hosts may use this domain.
+        servers:
+          type: string
+          enum:
+          - all
+          - none
+          - some
+          description: Servers that get `<prefix>.<domain>`, where prefix is the first label of the server's public host (`s1` of `s1.example.com`). `some` uses `node_ids`.
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+      required:
+      - zone_id
+      - panel
+      - servers
     Connection:
       type: object
       properties:
@@ -16987,6 +17889,11 @@ components:
           type: string
           examples:
           - TiviMate/4.7.0
+        host:
+          type: string
+          description: Domain the player asked the server for, without the port. Empty for sessions from older servers.
+          examples:
+          - s1.example.com
         started_at:
           type: string
           description: RFC 3339 timestamp in UTC.
@@ -17271,10 +18178,61 @@ components:
       required:
       - name
       - items
+    CreatedChannelPrecheckItem:
+      type: object
+      properties:
+        movie_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        episode_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        title:
+          type: string
+        duration_ms:
+          type: integer
+          format: int64
+          description: Exact length, 0 when unknown.
+        video_codec:
+          type: string
+          examples:
+          - h264
+        width:
+          type: integer
+          format: int32
+        height:
+          type: integer
+          format: int32
+        audio_codec:
+          type: string
+          examples:
+          - aac
+        channels:
+          type: integer
+          format: int32
+        sample_rate:
+          type: integer
+          format: int32
+        issue:
+          type: string
+          description: Empty when fine. `different` (format is not the one most items use), `failed` (could not be read), `no_duration`,
+            `not_checked`.
+          enum:
+          - ''
+          - different
+          - failed
+          - no_duration
+          - not_checked
+        error:
+          type: string
     CreatedChannelItem:
       type: object
-      description: Exactly one of movie_id or episode_id. Items must share codec parameters (checked with ffprobe), or the channel breaks at the
-        switch.
+      description: Exactly one of movie_id or episode_id. Items should share codec parameters, or the channel can break at the switch. `POST
+        /created-channels/precheck` checks them.
       properties:
         movie_id:
           type:
@@ -17879,12 +18837,15 @@ components:
                 - license_unregistered
                 - node_near_clients
                 - node_near_bandwidth
+                - domain_failing
                 examples:
                 - node_offline
               params:
                 type: object
                 description: |-
-                  Values for the translated text (name, count, nodes, lines). `node_near_clients` and `node_near_bandwidth`
+                  Values for the translated text (name, count, nodes, lines). `domain_failing` carries name (the node),
+                  domain and reason (`viewers`: many viewers could not reach the server through it; `check`: the
+                  periodic DNS and HTTPS check failed). The domain is left out for 30 minutes. `node_near_clients` and `node_near_bandwidth`
                   carry name, the current value, max and pct: they fire at 80 % of the node's `max_clients` or of the upload
                   its capacity test measured (critical from 100 %). They only warn: nothing is refused.
                 additionalProperties:
@@ -18193,6 +19154,9 @@ components:
       type: object
       description: An episode. Its id is the stream id clients play.
       properties:
+        viewers:
+          type: integer
+          description: People watching it now (list only, 0 elsewhere).
         id:
           type: integer
           description: Unique id.
@@ -18293,6 +19257,13 @@ components:
           examples:
           - 3480
           format: int32
+        tmdb_id:
+          type:
+          - integer
+          - 'null'
+          format: int32
+          readOnly: true
+          description: TMDB id of the episode, set when its series is matched on TMDB.
         enabled:
           type: boolean
           default: true
@@ -18840,6 +19811,11 @@ components:
           description: ASN organization from the current GeoIP database.
         user_agent:
           type: string
+        host:
+          type: string
+          description: Domain the player asked the server for, without the port. Empty for sessions from older servers.
+          examples:
+          - s1.example.com
         output:
           type: string
           examples:
@@ -18910,6 +19886,376 @@ components:
       required:
       - data
       - meta
+    SyncKind:
+      type: string
+      enum:
+      - live
+      - movie
+      - series
+      - radio
+    SyncSourceInput:
+      type: object
+      required:
+      - name
+      - url
+      - kinds
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        url:
+          type: string
+          format: uri
+          description: Provider M3U or Xtream URL. Holds credentials.
+        enabled:
+          type: boolean
+          default: true
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncKind'
+        groups:
+          type: array
+          description: Provider categories to copy. Empty copies every category, new ones included.
+          items:
+            type: string
+        times:
+          type: array
+          description: Check times, HH:MM in the panel timezone.
+          maxItems: 24
+          items:
+            type: string
+            pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+        mode:
+          type: string
+          description: Channel and radio mode. Default is the panel default mode.
+          enum:
+          - ffmpeg
+          - llod_ffmpeg
+          - llod
+          - direct
+        direct_source:
+          type: boolean
+          description: Movies and episodes are handed to the player instead of passing through a server.
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+        bouquet_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+        account_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        xtream_multi:
+          type: boolean
+          default: false
+          description: Several accounts on the same Xtream panel. Needs an Xtream URL. Items are spread across the accounts by active connections, and items of a failed account move to working ones.
+        balance_interval_min:
+          type: integer
+          minimum: 5
+          maximum: 1440
+          default: 60
+          description: Minutes between account checks when `xtream_multi` is on. Apart from the sync `times`.
+        accounts:
+          type: array
+          maxItems: 100
+          description: Accounts on the host of `url` (only the user and password differ). The account of `url` is always added. Leave out to keep the saved accounts; a list replaces them, matched by username.
+          items:
+            $ref: '#/components/schemas/SyncSourceAccountInput'
+    SyncAddedItem:
+      type: object
+      required:
+      - kind
+      - id
+      - name
+      - category
+      - created_at
+      properties:
+        kind:
+          type: string
+          enum:
+          - live
+          - radio
+          - created
+          - movie
+          - series
+          - episode
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          description: For an episode, the series name with season and episode (S01E02) and its title.
+        category:
+          type:
+          - string
+          - 'null'
+        created_at:
+          type: string
+          format: date-time
+    SyncSource:
+      type: object
+      required:
+      - id
+      - name
+      - url
+      - enabled
+      - kinds
+      - groups
+      - times
+      - mode
+      - direct_source
+      - node_ids
+      - bouquet_ids
+      - created_at
+      - xtream_multi
+      - balance_interval_min
+      - accounts
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 128
+        url:
+          type: string
+          format: uri
+          description: Provider M3U or Xtream URL. Holds credentials.
+        enabled:
+          type: boolean
+          default: true
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncKind'
+        groups:
+          type: array
+          description: Provider categories to copy. Empty copies every category, new ones included.
+          items:
+            type: string
+        times:
+          type: array
+          description: Check times, HH:MM in the panel timezone.
+          maxItems: 24
+          items:
+            type: string
+            pattern: '^([01]\d|2[0-3]):[0-5]\d$'
+        mode:
+          type: string
+          description: Channel and radio mode. Default is the panel default mode.
+          enum:
+          - ffmpeg
+          - llod_ffmpeg
+          - llod
+          - direct
+        direct_source:
+          type: boolean
+          description: Movies and episodes are handed to the player instead of passing through a server.
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+        bouquet_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+        account_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        requested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Set by a run request until the run starts.
+        last_run_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_job:
+          oneOf:
+          - $ref: '#/components/schemas/Job'
+          - type: 'null'
+        created_at:
+          type: string
+          format: date-time
+        xtream_multi:
+          type: boolean
+        balance_interval_min:
+          type: integer
+          minimum: 5
+          maximum: 1440
+        balance_requested_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Set by a check request until the check runs.
+        last_balance_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        last_balance:
+          oneOf:
+          - $ref: '#/components/schemas/SyncBalance'
+          - type: 'null'
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncSourceAccount'
+    SyncSourceAccountInput:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 255
+        password:
+          type: string
+          minLength: 1
+          maxLength: 255
+    SyncSourceAccount:
+      type: object
+      description: One account of an `xtream_multi` source with what the last check read. The items it serves are those whose URL holds its user and password.
+      required:
+      - id
+      - username
+      - password
+      - status
+      - exp_date
+      - active_cons
+      - max_connections
+      - items
+      - checked_at
+      - failed_at
+      - error
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        password:
+          type: string
+          description: Shown to admins, like the source URL that holds credentials too. Stored encrypted.
+        status:
+          type: string
+          enum:
+          - unknown
+          - ok
+          - failed
+          description: '`unknown` until the first check.'
+        exp_date:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        active_cons:
+          type:
+          - integer
+          - 'null'
+          description: Connections in use, as the provider reports them.
+        max_connections:
+          type:
+          - integer
+          - 'null'
+          description: 0 means unlimited.
+        items:
+          type: integer
+          description: Items of the source using this account.
+        checked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        failed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When it started failing. Cleared once it works again.
+        error:
+          type: string
+          enum:
+          - ''
+          - unreachable
+          - login_refused
+          - disabled
+          - expired
+    SyncBalance:
+      type: object
+      description: Last account check of an `xtream_multi` source.
+      required:
+      - at
+      - accounts
+      - working
+      - moved
+      - moves
+      - error
+      properties:
+        at:
+          type: string
+          format: date-time
+        accounts:
+          type: integer
+        working:
+          type: integer
+        moved:
+          type: integer
+          description: Items that changed account.
+        moves:
+          type: array
+          description: The first 100 moves.
+          items:
+            type: object
+            required:
+            - kind
+            - id
+            - from
+            - to
+            - reason
+            properties:
+              kind:
+                type: string
+                enum:
+                - stream
+                - movie
+                - episode
+              id:
+                type: integer
+                format: int64
+              from:
+                type: string
+                description: Username. Empty when the item used no account of the source.
+              to:
+                type: string
+              reason:
+                type: string
+                enum:
+                - account_failed
+                - no_account
+                - near_limit
+        error:
+          type: string
+          description: '`not_xtream` or `internal`; empty when the check ran.'
     Job:
       type: object
       properties:
@@ -18920,9 +20266,12 @@ components:
           format: int64
         kind:
           type: string
-          description: Job kind.
+          description: 'Job kind: m3u, panel or sync (a Sincronizador run; `result.removed` counts what the source dropped).'
           examples:
           - m3u
+        dry_run:
+          type: boolean
+          description: A preview that changes nothing. Only one real import (not a preview) runs at a time.
         status:
           type: string
           examples:
@@ -20258,7 +21607,7 @@ components:
           items:
             type: integer
             format: int64
-          description: Assign live streams to these nodes as roots.
+          description: Assign live streams to these nodes as roots. Movies and series get them as the servers that deliver them (empty keeps any online server).
         match_existing:
           type: string
           description: When a stream with the same name (trimmed, case-folded) exists in the same category, also for the same
@@ -20283,6 +21632,11 @@ components:
             Off by default because quality variants (FHD, HD, SD) often share one tvg-id. Entries of the same file never
             merge by tvg-id.
           default: false
+        use_api:
+          type: boolean
+          default: true
+          description: When `url` is an Xtream compatible playlist, read the provider's `player_api` instead of the M3U. False always
+            reads the M3U.
         probe:
           type: boolean
           description: Probe every source on a node before saving and drop the ones that fail. Slow on big lists. Skipped
@@ -20447,6 +21801,15 @@ components:
       type: object
       description: A VOD movie.
       properties:
+        viewers:
+          type: integer
+          description: People watching it now (list only, 0 elsewhere).
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Servers that deliver this movie: they relay the file to the player (direct stream) or send the player to the source (direct source). Empty: any online server. A local file always plays from its storage server.'
         tmdb_status:
           type: string
           description: 'TMDB link. pending: waiting for the automatic match. refresh: queued for a refresh. matched: linked. review: the match was not sure, see /tmdb/review. no_match: nothing found. skipped: you chose no match.'
@@ -20620,6 +21983,7 @@ components:
           - 8160
           format: int32
       required:
+      - node_ids
       - id
       - probe
       - created_at
@@ -20668,6 +22032,12 @@ components:
       type: object
       description: Fields accepted when creating a Movie. Omitted optional fields take the defaults shown.
       properties:
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Servers that deliver this movie: they relay the file to the player (direct stream) or send the player to the source (direct source). Empty: any online server. A local file always plays from its storage server.'
         is_adult:
           type: boolean
           description: Adult even in a non-adult category. Lines that hide adult content do not see it (for series, its episodes too). Default false.
@@ -20821,6 +22191,12 @@ components:
       type: object
       description: Partial update of a Movie. Send only the fields to change.
       properties:
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Servers that deliver this movie: they relay the file to the player (direct stream) or send the player to the source (direct source). Empty: any online server. A local file always plays from its storage server.'
         is_adult:
           type: boolean
           description: Adult even in a non-adult category. Lines that hide adult content do not see it (for series, its episodes too). Default false.
@@ -21722,6 +23098,9 @@ components:
           type: number
         disk:
           type: number
+        drops:
+          type: number
+          description: Network packets dropped per second (received and lost, receive overruns, transmit drops). Not reported by panel edges.
     Machine:
       type: object
       required:
@@ -21781,6 +23160,7 @@ components:
             - dr
             - dw
             - disk
+            - drops
         now:
           oneOf:
           - $ref: '#/components/schemas/MachinePoint'
@@ -22677,6 +24057,13 @@ components:
           examples:
           - 5400
           format: int32
+        duration_ms:
+          type: integer
+          description: Exact length of a movie or episode file in milliseconds. Only on VOD probes. 24/7 channels use it to know where the
+            schedule stands.
+          examples:
+          - 5400250
+          format: int64
         llod_compatible:
           type: boolean
           description: Source is HTTP MPEG-TS, so llod mode can be used.
@@ -23109,6 +24496,15 @@ components:
       type: object
       description: A TV series.
       properties:
+        viewers:
+          type: integer
+          description: People watching any of its episodes now (list only, 0 elsewhere).
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Servers that deliver the episodes of this series: they relay the file to the player (direct stream) or send the player to the source (direct source). Empty: any online server. A local file always plays from its storage server.'
         tmdb_status:
           type: string
           description: 'TMDB link. pending: waiting for the automatic match. refresh: queued for a refresh. matched: linked. review: the match was not sure, see /tmdb/review. no_match: nothing found. skipped: you chose no match.'
@@ -23145,6 +24541,16 @@ components:
           examples:
           - 62
           format: int32
+          readOnly: true
+        delivery:
+          type: array
+          description: 'How its episodes reach the player, each way once: proxy (a server relays the file, direct stream), direct (the player opens the source, direct source), local (a file on a storage server). Empty without episodes.'
+          items:
+            type: string
+            enum:
+            - proxy
+            - direct
+            - local
           readOnly: true
         created_at:
           type: string
@@ -23246,6 +24652,7 @@ components:
           - 47
           format: int32
       required:
+      - node_ids
       - id
       - season_count
       - episode_count
@@ -23256,6 +24663,12 @@ components:
       type: object
       description: Fields accepted when creating a Series. Omitted optional fields take the defaults shown.
       properties:
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Servers that deliver the episodes of this series: they relay the file to the player (direct stream) or send the player to the source (direct source). Empty: any online server. A local file always plays from its storage server.'
         is_adult:
           type: boolean
           description: Adult even in a non-adult category. Lines that hide adult content do not see it (for series, its episodes too). Default false.
@@ -23366,6 +24779,12 @@ components:
       type: object
       description: Partial update of a Series. Send only the fields to change.
       properties:
+        node_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Servers that deliver the episodes of this series: they relay the file to the player (direct stream) or send the player to the source (direct source). Empty: any online server. A local file always plays from its storage server.'
         is_adult:
           type: boolean
           description: Adult even in a non-adult category. Lines that hide adult content do not see it (for series, its episodes too). Default false.
@@ -23644,8 +25063,18 @@ components:
       properties:
         ip_check:
           type: string
+          description: Binds each live, radio and catch-up link to the IP that opened it.
           examples:
           - prefix
+          enum:
+          - prefix
+          - 'off'
+          - exact
+        ip_check_vod:
+          type: string
+          description: The same check for movies and episodes. Off by default.
+          examples:
+          - 'off'
           enum:
           - prefix
           - 'off'
@@ -23716,6 +25145,12 @@ components:
     SettingsGeneral:
       type: object
       properties:
+        cache_images:
+          type: boolean
+          default: true
+          description: Serve outside logos, posters and covers from the client domain (`/images/{md5}.{ext}` of the client API).
+            The panel downloads each image on its first request and keeps it; it is never fetched again. Off sends players the original
+            URLs.
         phone_country_code:
           type: string
           description: Country calling code (1 to 3 digits) added to client phones typed without one, for WhatsApp links. Default 55 (Brazil).
@@ -23923,6 +25358,24 @@ components:
           examples:
           - 30
           format: int32
+        warm_backup_delay_seconds:
+          type: integer
+          minimum: 1
+          maximum: 30
+          description: Channels with a warm backup reach viewers this many seconds late, so a switch lands before they run out of
+            picture. A larger value covers sources that send long blocks. Applies at once. Default 8.
+          examples:
+          - 4
+          format: int32
+        warm_backup_min_pause_ms:
+          type: integer
+          minimum: 500
+          maximum: 20000
+          description: Shortest pause of new video, in milliseconds, that switches a warm backup channel to its backup. Sources
+            that send in blocks get a longer limit learned from their normal pauses. Default 2000.
+          examples:
+          - 2000
+          format: int32
         default_user_agent:
           type: string
           examples:
@@ -23945,24 +25398,24 @@ components:
           default: connections
         vod_speed_limit:
           type: boolean
-          description: 'VOD speed limit. After vod_limit_percent of a movie, episode or
-            catch-up file, the node sends at the content bitrate plus vod_bitrate_plus percent. Restreamer lines are never limited.
-            Seeks work: a range past the limit is paced from its first byte. Default false.'
+          description: 'VOD speed limit. Each movie, episode or catch-up response sends its first vod_burst_mb at full speed,
+            then at most vod_max_mbps. A fixed cap: it needs no duration or bitrate, which provider data often gets wrong.
+            A seek is a new response with its own burst. Restreamer lines and direct source items are never limited. Default false.'
           default: false
-        vod_limit_percent:
+        vod_max_mbps:
           type: integer
           format: int32
-          minimum: 0
-          maximum: 100
-          description: Percent of the file sent at full speed before the limit starts.
-          default: 20
-        vod_bitrate_plus:
-          type: integer
-          format: int32
-          minimum: 0
+          minimum: 1
           maximum: 1000
-          description: Percent above the content bitrate allowed after the limit starts.
-          default: 60
+          description: Most megabits per second per response after the burst.
+          default: 10
+        vod_burst_mb:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1024
+          description: Megabytes of each response sent at full speed, so the video starts and seeks fast.
+          default: 30
         restreamer_bypass_proxy:
           type: boolean
           description: Off by default, so restreamer lines go through the proxy like any line. When on, they play straight from a node that requires a proxy.
@@ -24627,6 +26080,20 @@ components:
             true.
           examples:
           - true
+        hot_standby:
+          type: boolean
+          description: Warm backup. The node keeps a second source running and switches to it at once when the source on air stops
+            sending media, without waiting for the stall limit. The channel then stays on that source. Uses twice the provider
+            connections and input bandwidth. Needs at least two sources. The channel then runs all the time (on_demand is ignored) and viewers get
+            it late by streaming.warm_backup_delay_seconds (default 8), so a switch lands before they run out of picture. Default false.
+          examples:
+          - false
+        hot_standby_schedule:
+          type: array
+          maxItems: 28
+          description: Weekly time ranges, in the panel timezone, when the warm backup runs. Empty means always.
+          items:
+            $ref: '#/components/schemas/StandbyWindow'
         adaptive_variants:
           type: array
           items:
@@ -24938,6 +26405,20 @@ components:
             true.
           examples:
           - true
+        hot_standby:
+          type: boolean
+          description: Warm backup. The node keeps a second source running and switches to it at once when the source on air stops
+            sending media, without waiting for the stall limit. The channel then stays on that source. Uses twice the provider
+            connections and input bandwidth. Needs at least two sources. The channel then runs all the time (on_demand is ignored) and viewers get
+            it late by streaming.warm_backup_delay_seconds (default 8), so a switch lands before they run out of picture. Default false.
+          examples:
+          - false
+        hot_standby_schedule:
+          type: array
+          maxItems: 28
+          description: Weekly time ranges, in the panel timezone, when the warm backup runs. Empty means always.
+          items:
+            $ref: '#/components/schemas/StandbyWindow'
         adaptive_variants:
           type: array
           items:
@@ -25026,6 +26507,12 @@ components:
           examples:
           - 4800
           format: int32
+        uptime_s:
+          type: integer
+          description: Seconds on air (the longest across servers). Absent when off air.
+          examples:
+          - 3900
+          format: int64
       required:
       - state
       - color
@@ -25042,6 +26529,39 @@ components:
       required:
       - data
       - meta
+    StandbyWindow:
+      type: object
+      required:
+      - days
+      - from
+      - to
+      properties:
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          description: Weekdays, 0 is Sunday.
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          examples:
+          - - 1
+            - 2
+            - 3
+            - 4
+            - 5
+        from:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+          - '18:00'
+        to:
+          type: string
+          description: End, exclusive. A value not after from crosses midnight; equal to from means the whole day. 24:00 is allowed.
+          pattern: ^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+          examples:
+          - '23:30'
     StreamNodeStats:
       type: object
       properties:
@@ -25109,6 +26629,21 @@ components:
             keeps up.
           examples:
           - 0.82
+        standby:
+          type: string
+          enum:
+          - ready
+          - mismatch
+          - starting
+          - no_slot
+          description: 'Warm backup state. ready: playing in the background. mismatch: playing, but with another codec or picture size
+            than the source on air. starting: connecting. no_slot: the provider account has no free connection. Absent when the warm
+            backup is off or outside its hours.'
+        standby_source_position:
+          type: integer
+          description: Position of the warm backup source. Absent when there is none.
+          examples:
+          - 1
         video_codec:
           type: string
           description: Video codec of the running program (ffmpeg name). Empty when unknown or the node is older.
@@ -25185,6 +26720,32 @@ components:
           examples:
           - 52428800
           format: int64
+    SourceNetwork:
+      type: object
+      description: How the server reaches this source. Every field is optional; all empty uses the system defaults. Not used for DASH
+        sources.
+      properties:
+        proxy:
+          type: string
+          description: Upstream proxy, `http://`, `https://`, `socks5://` (names resolved here) or `socks5h://` (names resolved by the
+            proxy). `user:password@` is allowed.
+          examples:
+          - socks5://user:pass@10.0.0.1:1080
+        bind:
+          type: string
+          description: Local IP address, or interface name, the connection leaves from. An interface uses its first address.
+          examples:
+          - eth1
+        dns:
+          type: string
+          description: DNS server, IP with an optional port (53 by default).
+          examples:
+          - 1.1.1.1
+        doh:
+          type: string
+          description: DNS over HTTPS URL. Not together with `dns`.
+          examples:
+          - https://cloudflare-dns.com/dns-query
     StreamSource:
       type: object
       properties:
@@ -25234,6 +26795,8 @@ components:
           examples:
           - ''
           maxLength: 128
+        network:
+          $ref: '#/components/schemas/SourceNetwork'
         last_status:
           type: string
           examples:
@@ -25422,6 +26985,20 @@ components:
             true.
           examples:
           - true
+        hot_standby:
+          type: boolean
+          description: Warm backup. The node keeps a second source running and switches to it at once when the source on air stops
+            sending media, without waiting for the stall limit. The channel then stays on that source. Uses twice the provider
+            connections and input bandwidth. Needs at least two sources. The channel then runs all the time (on_demand is ignored) and viewers get
+            it late by streaming.warm_backup_delay_seconds (default 8), so a switch lands before they run out of picture. Default false.
+          examples:
+          - false
+        hot_standby_schedule:
+          type: array
+          maxItems: 28
+          description: Weekly time ranges, in the panel timezone, when the warm backup runs. Empty means always.
+          items:
+            $ref: '#/components/schemas/StandbyWindow'
         adaptive_variants:
           type:
           - array
