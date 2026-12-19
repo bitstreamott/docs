@@ -65,6 +65,17 @@ For `stream` and `log` you can add `node_id` to look at one node only. `question
 The call can take up to 60 seconds. If the provider is slower, you get `504 ai_timeout`. Each user can make 10 calls per minute. Without a key you get `409 ai_not_configured`. Only admins can call it, and an API key needs the `ai:use` scope.
 :::
 
+## 24/7 channels with AI
+
+In **24/7 channels**, click **Create with AI**.
+
+- **Create with AI**: write one channel per line, for example "Harry Potter saga" or "Friends 24h". Pick the category, random order, on demand and the servers once for all of them. The AI searches your server and proposes each channel with the titles it found and the ones it did not find. Rename, untick what you do not want and click **Create**.
+- **Check and fix**: **Check** reads each item of a channel on a server and shows what no longer plays. **Fix with AI** drops those items and adds titles of the same theme. When too little is left, the AI may suggest deleting the channel. **New items** adds titles your server got since. **Renew** proposes a new selection on the same theme.
+
+Nothing is saved until you click **Create** or **Apply**. The AI never reaches the database: it can only ask for fixed searches by name, genre and year, and it gets only names, years, genres and durations, never file paths or source addresses. Titles it invents or that the server did not offer are dropped.
+
+In **Settings, AI**, **Model for catalog tasks** picks a separate model for these tasks, for example a small, fast one. Empty uses the main model.
+
 ## Without AI
 
 You do not need AI to get help. [Tuning suggestions](/guides/tuning) are simple rules that run on your own server, with no outside service. Channels also show the reason they are down or on a backup source.
