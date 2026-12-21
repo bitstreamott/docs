@@ -6,16 +6,16 @@ For new integrations, use the [Admin API](./admin-api.md) with a normal key (see
 
 ## Turn it on
 
-1. In the panel, open **Security**, **API keys** and click **Create key**.
-2. Pick the type **Legacy (XUI)**, a name, the permissions the client needs, the allowed IPs and, if you want, an expiry date.
-3. Save. The panel shows the key once, together with the ready URL for the client: `<base URL>?api_key=<key>`. Copy both now.
-4. Paste the URL into the client, as you would for an XUI panel.
+1. In the panel, open **Security**, **API keys**. In the **Legacy API (XUI)** block, click **Create key**.
+2. Pick a name, the permissions the client needs, the allowed IPs and, if you want, an expiry date.
+3. Save. The panel shows the key once, and the URL of that key in a separate field. Copy both now.
+4. In the client, enter the URL and the key, as you would for an XUI panel.
 
-The first legacy key turns the legacy API on. The **Legacy API (XUI)** block on the same page shows its state, the base URLs and the supported actions. An admin can turn it off there, or change its access code.
+The first legacy key turns the legacy API on. The **Legacy API (XUI)** block shows its state, the supported actions and the list of legacy keys. An admin can turn the whole legacy API off there.
 
-The legacy access code is separate from the panel access code. When you change it, the old URL stops working at once, and every client must get the new URL. Keys stay the same. While the legacy API is off, its URL answers like any unknown path.
+Each legacy key has its own access code, so its own URL: `https://<panel host>/<access code>/`. A key works only under its own code. The list shows the URL of each key. **New code** gives one key a new code: its old URL stops working at once and only the client of that key needs the new URL. The key itself and the other keys stay the same. Access codes are separate from the panel access code. While the legacy API is off, every legacy URL answers like any unknown path.
 
-From the admin API: `GET /legacy-api` returns the state, `PATCH /legacy-api` with `{"enabled": false}` turns it off, and `POST /legacy-api/rotate-code` changes the code. The last two need an admin with `settings:write`, signed in to the panel (not an API key). To create a legacy key, send `"kind": "legacy"` to `POST /api-keys`.
+From the admin API: `GET /legacy-api` returns the state and the hosts, and `PATCH /legacy-api` with `{"enabled": false}` turns it off (an admin with `settings:write`, signed in to the panel). To create a legacy key, send `"kind": "legacy"` to `POST /api-keys`; the answer has its `access_code`. `POST /api-keys/{id}/rotate-code` gives one key a new code.
 
 ## URL format
 
