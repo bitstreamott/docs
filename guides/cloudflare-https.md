@@ -126,6 +126,20 @@ sudo chown bs-node /opt/bitstream/data/node/tls/node.key /opt/bitstream/data/nod
 
 Replace `203.0.113.10` with the node's IP. For browsers and apps, use a real certificate for the node's domain.
 
+## Extra panel domains from another Cloudflare account
+
+The panel can open on more domains, kept in a Cloudflare account the panel does not manage. The panel never changes that account. It only checks your setup and routes the domain to the panel. Such a domain always goes through Cloudflare: the panel ports accept only Cloudflare once the panel is behind it.
+
+In that Cloudflare account:
+
+1. Create an A record for the domain with this server's IP, proxy on (orange cloud).
+2. To open the panel without a port, add an Origin Rule for that host that changes port 443 to 2083. Without it the address is `https://domain:2083/`.
+3. Set SSL/TLS to Full. Once the domain has a valid certificate, Full (strict) works too.
+
+Then open **Settings > Domains > Extra domains**, type the domain and click **Add and test**. The panel checks that the name resolves only to Cloudflare and that a request to it comes back to this panel. With port 443 working it also orders a certificate for the domain (http-01). **Test again** repeats the check after a change in Cloudflare.
+
+The main panel domain, domains of the connected Cloudflare account and server domains cannot be added here.
+
 ## Real client IPs behind Cloudflare
 
 When the panel record is proxied, every request arrives from a Cloudflare address. Bitstream reads the viewer's real IP from the `CF-Connecting-IP` header, but only when the request comes from one of Cloudflare's published ranges. Those ranges are on by default in `http.cloudflare_proxies`, so you do not have to add them anywhere. The header is ignored from any other address, so nobody can fake their IP with it.
