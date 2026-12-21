@@ -1751,7 +1751,7 @@ paths:
       description: |-
         Resellers see lines owned by themselves and their sub-resellers.
 
-        Sortable fields: id, username, exp_date, created_at, last_activity_at, max_connections.
+        Sortable fields: id, username, exp_date, created_at, last_activity_at, max_connections. Default `-id` (newest first).
 
         Roles: `admin`, `reseller`. API key scopes: `lines:read`.
       x-roles:
@@ -1998,16 +1998,16 @@ paths:
                   line:
                     $ref: '#/components/schemas/Line'
                   credits_charged:
-                    type: integer
+                    type: number
                     examples:
                     - 3
-                    format: int64
+                    multipleOf: 0.01
                   owner_credits:
-                    type: integer
+                    type: number
                     description: Owner balance after the charge.
                     examples:
                     - 247
-                    format: int64
+                    multipleOf: 0.01
                 required:
                 - line
                 - credits_charged
@@ -3168,6 +3168,18 @@ paths:
       - $ref: '#/components/parameters/NodeIdQ'
       - $ref: '#/components/parameters/EnabledQ'
       - $ref: '#/components/parameters/BouquetIdQ'
+      - name: health
+        in: query
+        description: Filter by health color, as on /streams. `live` is on air.
+        schema:
+          type: string
+          enum:
+          - live
+          - backup
+          - green
+          - yellow
+          - red
+          - grey
       responses:
         '200':
           description: OK
@@ -3807,6 +3819,69 @@ paths:
       summary: Restart a stream
       description: |-
         Restarts with the primary source. Viewers on TS see a short gap; HLS viewers get a discontinuity.
+
+        Roles: `admin`. API key scopes: `streams:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeTarget'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nodes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        node_id:
+                          type: integer
+                          format: int64
+                        accepted:
+                          type: boolean
+                        error:
+                          type: string
+                        code:
+                          type: string
+                          description: error as a code to translate.
+                          enum:
+                          - not_assigned
+                          - node_offline
+                          - node_error
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: '`no_nodes`: the stream is not assigned to any node yet.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /streams/{id}/switch-standby:
+    post:
+      operationId: switchStreamStandby
+      tags:
+      - Streams
+      summary: Put the warm backup on air
+      description: |-
+        Channels with a warm backup (hot_standby): the backup source goes on air now, without a gap. The channel stays on it and the source that was on air becomes the warm backup, so the same call switches back. A node with no backup ready answers `accepted: false`.
 
         Roles: `admin`. API key scopes: `streams:write`.
       x-roles:
@@ -6902,6 +6977,12 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: series_id
+        in: query
+        description: Only viewers of an episode of this series.
+        schema:
+          type: integer
+          format: int64
       - name: owner_id
         in: query
         schema:
@@ -7578,6 +7659,109 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /security/tailscale:
+    get:
+      operationId: getTailscaleStatus
+      tags:
+      - Security
+      summary: Tailscale status
+      description: |-
+        Whether Tailscale is installed and connected on this server, its login link when it waits for one, and the panel addresses over Tailscale. They open the panel without the access code. Turn admin only access on or off with `security.admin_tailscale_only`.
+
+        Roles: `admin`. API key scopes: `security:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - security:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailscaleStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /security/tailscale/install:
+    post:
+      operationId: installTailscale
+      tags:
+      - Security
+      summary: Install Tailscale
+      description: |-
+        Runs the official Tailscale installer on the panel server, in the background; `installing` stays true until it ends. Owner only, signed in to the panel, with the password and a 2FA code. Answers the Tailscale state (fields of `TailscaleStatus` from the setup helper).
+
+        Roles: `admin`. API key scopes: `security:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - security:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TailscaleAction'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailscaleStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The setup helper refused or failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /security/tailscale/login:
+    post:
+      operationId: loginTailscale
+      tags:
+      - Security
+      summary: Connect Tailscale
+      description: |-
+        Starts `tailscale up` (server DNS and routes untouched) and answers `auth_url`: open it and approve to add the server to the tailnet. Already connected: answers the state. Owner only, signed in to the panel, with the password and a 2FA code. Answers the Tailscale state (fields of `TailscaleStatus` from the setup helper).
+
+        Roles: `admin`. API key scopes: `security:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - security:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TailscaleAction'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TailscaleStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The setup helper refused or failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /security/blocked-ips:
     get:
       operationId: listBlockedIps
@@ -10382,6 +10566,163 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /created-channels/ai/plan:
+    post:
+      operationId: aiPlanCreatedChannels
+      tags:
+      - AI
+      summary: Plan 24/7 channels from a list of requests
+      description: |-
+        The operator writes one request per channel ("Harry Potter saga", "Friends 24h", "80s action"). The AI turns each into catalog searches the server runs (fixed queries on movies and series by name, genre and years), then picks from the titles found. Refs the server did not offer are dropped. Only names, years, genres and durations go to the model, never file paths or source URLs. Nothing is saved: create the channels with POST /created-channels. Signed in users only (no API keys), one AI task at a time per user, shared AI rate limit. Uses `ai.tools_model` when set.
+
+        Roles: `admin`. API key scopes: `streams:write`, `ai:use`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - ai:use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                requests:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  items:
+                    type: string
+                    maxLength: 200
+              required:
+              - requests
+            example:
+              requests:
+              - Harry Potter saga
+              - Friends 24h
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiChannelPlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          description: The AI answer could not be read (`ai_bad_answer`). Try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /created-channels/ai/revise:
+    post:
+      operationId: aiReviseCreatedChannel
+      tags:
+      - AI
+      summary: Propose a new item list for a 24/7 channel
+      description: |-
+        goal `fix` drops items that do not play (send the refs POST /created-channels/{id}/verify found in `bad`) and replaces them with titles of the same theme. `new_items` adds matching titles the channel does not have. `refresh` proposes a new selection on the same theme. The AI may answer `keep` false when the channel is not worth keeping. Same safety rules as the plan. Nothing is saved: apply with PATCH /created-channels/{id} or delete the channel.
+
+        Roles: `admin`. API key scopes: `streams:write`, `ai:use`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      - ai:use
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: integer
+                  format: int64
+                goal:
+                  type: string
+                  enum:
+                  - fix
+                  - new_items
+                  - refresh
+                bad:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - id
+              - goal
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiChannelRevision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '502':
+          description: The AI answer could not be read (`ai_bad_answer`). Try again.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /created-channels/{id}/verify:
+    post:
+      operationId: verifyCreatedChannel
+      tags:
+      - Created channels
+      summary: Check which items of a 24/7 channel still play
+      description: |-
+        Probes each item on a node (up to 200 per call, the rest come back as `not_checked`) and marks disabled titles. No AI. Signed in users only.
+
+        Roles: `admin`. API key scopes: `streams:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedChannelCheck'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api-keys:
     get:
       operationId: listApiKeys
@@ -10630,7 +10971,7 @@ paths:
       operationId: getLegacyApi
       tags:
       - API keys
-      summary: Legacy API (XUI / XC_VM compatible)
+      summary: Legacy API (XUI compatible)
       description: |-
         State of the legacy API: whether it answers, its access code, the base URLs to give to XUI clients
         (`<url>?api_key=<legacy key>&action=<action>`), the `legacy:*` scopes a legacy key can hold and the actions it serves.
@@ -13688,6 +14029,9 @@ paths:
                           - 'null'
                         enabled:
                           type: boolean
+                        on_demand:
+                          type: boolean
+                          description: Live, radio and 24/7 only. The channel starts when the first viewer opens it.
                       required: [id, name, detail, enabled]
                   meta:
                     $ref: '#/components/schemas/PageMeta'
@@ -14485,7 +14829,7 @@ components:
               message: Access token expired.
     Forbidden:
       description: Authenticated, but the role, group permission, API key scope or IP allowlist does not allow this call, or the target is outside
-        your reseller tree. `2fa_enrollment_required` means the account must turn on two-step sign-in first (see `Me.totp_required`).
+        your reseller tree. `2fa_enrollment_required` means the account must turn on two-step sign-in first (see `Me.totp_required`). `password_change_required` means it must choose a new password first (see `Me.password_change_required`). `admin_tailscale_only` means admins must use the panel through Tailscale (`security.admin_tailscale_only`). `panel_login_disabled` means the account may not use the panel (`User.panel_login`).
       content:
         application/json:
           schema:
@@ -14923,14 +15267,14 @@ components:
         user:
           $ref: '#/components/schemas/LogUserRef'
         delta:
-          type: integer
-          format: int64
+          type: number
+          multipleOf: 0.01
         balance_before:
           type: integer
           format: int64
         balance_after:
-          type: integer
-          format: int64
+          type: number
+          multipleOf: 0.01
         reason:
           type: string
         actor:
@@ -14976,9 +15320,9 @@ components:
           format: int64
         credits:
           type:
-          - integer
+          - number
           - 'null'
-          format: int64
+          multipleOf: 0.01
         details:
           type:
           - object
@@ -16031,6 +16375,150 @@ components:
           - string
           - 'null'
           description: Override for compatible gateways. Private addresses are refused unless the control runs with BS_FETCH_ALLOW_PRIVATE=1. Loopback and link-local are always refused.
+        tools_model:
+          type: string
+          description: Model for the catalog tasks (24/7 channels with AI). Empty means the main model. A small, fast model is enough.
+          examples:
+          - claude-haiku-5-5
+    AiChannelItem:
+      type: object
+      description: One item of a proposed 24/7 channel, in the shape POST and PATCH /created-channels take.
+      properties:
+        movie_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        episode_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        title:
+          type: string
+        duration_s:
+          type: integer
+      required:
+      - movie_id
+      - episode_id
+      - title
+      - duration_s
+    AiChannelPlan:
+      type: object
+      properties:
+        channels:
+          type: array
+          items:
+            type: object
+            properties:
+              request:
+                type: string
+              name:
+                type: string
+                description: Suggested channel name.
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AiChannelItem'
+              duration_s:
+                type: integer
+                format: int64
+              missing:
+                type: array
+                items:
+                  type: string
+                description: Titles the request names that the server does not have.
+              note:
+                type: string
+            required:
+            - request
+            - name
+            - items
+            - duration_s
+            - missing
+            - note
+      required:
+      - channels
+    AiChannelRevision:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        items:
+          type: array
+          description: The proposed full list, in play order.
+          items:
+            $ref: '#/components/schemas/AiChannelItem'
+        duration_s:
+          type: integer
+          format: int64
+        added:
+          type: array
+          items:
+            type: string
+          description: Refs added (m<id> movie, e<id> episode).
+        removed:
+          type: array
+          items:
+            type: string
+          description: Refs removed.
+        keep:
+          type: boolean
+          description: False when the AI thinks the channel is not worth keeping. The panel asks before deleting it.
+        reason:
+          type: string
+      required:
+      - id
+      - name
+      - items
+      - duration_s
+      - added
+      - removed
+      - keep
+      - reason
+    CreatedChannelCheck:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        bad:
+          type: integer
+          description: Items that do not play (disabled or failed).
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                type: string
+              title:
+                type: string
+              issue:
+                type: string
+                description: Empty when it plays. disabled (title turned off), failed (file cannot be read), not_checked (over 200 probes in one call).
+                enum:
+                - ''
+                - disabled
+                - failed
+                - not_checked
+              code:
+                type: string
+                description: Probe error code when failed.
+            required:
+            - ref
+            - title
+            - issue
+      required:
+      - id
+      - name
+      - bad
+      - items
     ApiKey:
       type: object
       description: An API key for automation. Acts as its owner, limited to its scopes.
@@ -16045,7 +16533,7 @@ components:
         kind:
           type: string
           description: |-
-            `native`: a `bsk_` key for this API (/api/v1). `legacy`: a 32 character key for the legacy API (XUI / XC_VM
+            `native`: a `bsk_` key for this API (/api/v1). `legacy`: a 32 character key for the legacy API (XUI
             compatible, see GET /legacy-api and legacy-api.md). Each kind works only on its own API.
           enum:
           - native
@@ -16137,7 +16625,7 @@ components:
       - kind
     LegacyApi:
       type: object
-      description: The legacy API (XUI / XC_VM compatible admin API).
+      description: The legacy API (XUI compatible admin API).
       properties:
         enabled:
           type: boolean
@@ -16210,7 +16698,7 @@ components:
         kind:
           type: string
           description: |-
-            `legacy` creates a key for the legacy API (XUI / XC_VM compatible). Its scopes are `legacy:*` names from GET
+            `legacy` creates a key for the legacy API (XUI compatible). Its scopes are `legacy:*` names from GET
             /legacy-api, it cannot sign requests, and the first legacy key turns the legacy API on.
           enum:
           - native
@@ -18369,12 +18857,12 @@ components:
       type: object
       properties:
         amount:
-          type: integer
+          type: number
           description: Positive adds credits, negative removes. For resellers this is a transfer from their own balance to a sub-reseller (or
             back, when negative).
           examples:
           - 100
-          format: int64
+          multipleOf: 0.01
         note:
           type: string
           description: Shown in the ledger.
@@ -18392,18 +18880,18 @@ components:
           - 5
           format: int64
         credits:
-          type: integer
+          type: number
           examples:
           - 350
-          format: int64
+          multipleOf: 0.01
         actor_credits:
           type:
-          - integer
+          - number
           - 'null'
           description: Caller balance after a reseller transfer; null for admins.
           examples:
           - 900
-          format: int64
+          multipleOf: 0.01
       required:
       - user_id
       - credits
@@ -18414,15 +18902,15 @@ components:
           type: integer
           format: int64
         delta:
-          type: integer
+          type: number
           examples:
           - -3
-          format: int64
+          multipleOf: 0.01
         balance_after:
-          type: integer
+          type: number
           examples:
           - 347
-          format: int64
+          multipleOf: 0.01
         reason:
           type: string
           examples:
@@ -18477,6 +18965,8 @@ components:
       - lines_active
       - streams_online
       - streams_offline
+      - created_online
+      - created_offline
       - bandwidth
       properties:
         generated_at:
@@ -18500,13 +18990,25 @@ components:
           - integer
           - 'null'
           format: int64
-          description: Same as dashboard totals.streams_running.
+          description: Live channels and radios on air, 24/7 channels not included. Same as dashboard totals.streams_running.
         streams_offline:
           type:
           - integer
           - 'null'
           format: int64
-          description: Streams not playing (down, stalled, retrying). Same as dashboard totals.streams_error.
+          description: Live channels and radios not playing (down, stalled, retrying), 24/7 channels not included. Same as dashboard totals.streams_error.
+        created_online:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 24/7 channels on air. Same as dashboard totals.created_running.
+        created_offline:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 24/7 channels not playing. Same as dashboard totals.created_error.
         bandwidth:
           type:
           - object
@@ -18660,6 +19162,18 @@ components:
               examples:
               - 6
               format: int64
+            created_running:
+              type: integer
+              description: 24/7 channels on air (not counted in streams_running).
+              examples:
+              - 12
+              format: int64
+            created_error:
+              type: integer
+              description: 24/7 channels not playing (not counted in streams_error).
+              examples:
+              - 0
+              format: int64
             movies:
               type: integer
               examples:
@@ -18682,12 +19196,12 @@ components:
               format: int32
             credits:
               type:
-              - integer
+              - number
               - 'null'
               description: Caller credits (resellers).
               examples:
               - 250
-              format: int64
+              multipleOf: 0.01
             open_tickets:
               type: integer
               examples:
@@ -21707,11 +22221,11 @@ components:
           - - lines:read
             - lines:write
         credits:
-          type: integer
+          type: number
           description: Credit balance. Always 0 for admins, who do not spend credits.
           examples:
           - 250
-          format: int64
+          multipleOf: 0.01
         totp_enabled:
           type: boolean
           examples:
@@ -21719,6 +22233,9 @@ components:
         totp_required:
           type: boolean
           description: Two-step sign-in is required (group `require_2fa`, or an admin with `security.require_2fa_admins`) but not turned on. Until it is, every call except `GET /me`, `/auth/logout`, `/auth/refresh`, `/auth/2fa/enroll` and `/auth/2fa/verify` answers `403 2fa_enrollment_required`. The SPA should send the user to the 2FA setup screen.
+        password_change_required:
+          type: boolean
+          description: The account must choose a new password first (migrated from XUI, or created by the legacy API with a password shorter than 10 characters). Until it does, every call except `GET /me`, `POST /me/password`, `/auth/logout` and `/auth/refresh` answers `403 password_change_required`. Checked before `totp_required`.
           examples:
           - false
         locale:
@@ -23610,21 +24127,21 @@ components:
           examples:
           - P1D
         trial_credits:
-          type: integer
+          type: number
           examples:
           - 0
-          format: int64
+          multipleOf: 0.01
         official_duration:
           type: string
           description: ISO 8601 duration added on create and on each renewal.
           examples:
           - P1M
         official_credits:
-          type: integer
+          type: number
           description: Credits charged per official create or renewal.
           examples:
           - 1
-          format: int64
+          multipleOf: 0.01
         max_connections:
           type: integer
           examples:
@@ -23702,21 +24219,21 @@ components:
           examples:
           - P1D
         trial_credits:
-          type: integer
+          type: number
           examples:
           - 0
-          format: int64
+          multipleOf: 0.01
         official_duration:
           type: string
           description: ISO 8601 duration added on create and on each renewal.
           examples:
           - P1M
         official_credits:
-          type: integer
+          type: number
           description: Credits charged per official create or renewal.
           examples:
           - 1
-          format: int64
+          multipleOf: 0.01
         max_connections:
           type: integer
           examples:
@@ -23802,21 +24319,21 @@ components:
           examples:
           - P1D
         trial_credits:
-          type: integer
+          type: number
           examples:
           - 0
-          format: int64
+          multipleOf: 0.01
         official_duration:
           type: string
           description: ISO 8601 duration added on create and on each renewal.
           examples:
           - P1M
         official_credits:
-          type: integer
+          type: number
           description: Credits charged per official create or renewal.
           examples:
           - 1
-          format: int64
+          multipleOf: 0.01
         max_connections:
           type: integer
           examples:
@@ -24352,11 +24869,11 @@ components:
           examples:
           - false
         subreseller_price:
-          type: integer
+          type: number
           description: Credits charged to create a sub-reseller.
           examples:
           - 0
-          format: int64
+          multipleOf: 0.01
         allow_change_bouquets:
           type: boolean
           description: May edit bouquets of a line beyond the package.
@@ -25252,6 +25769,9 @@ components:
         panel_domain_only:
           type: boolean
           description: Refuse the panel when it is opened by IP address; only its domain works. Loopback and IPs let in with `bs-access allow` on the server still pass. Can be turned on only from a session opened by domain.
+        admin_tailscale_only:
+          type: boolean
+          description: Admins sign in and use the panel only from a Tailscale address (the direct peer, never a forwarded header), from the server itself, or from an IP let in with `bs-access allow`. Other admin sessions answer `403 admin_tailscale_only`. Resellers, API keys, the legacy XUI API and the client API are not affected. Can be turned on only from a session opened through Tailscale. On the server, `bs-access tailscale off` turns it off. Over Tailscale the panel opens without the access code.
         login_max_attempts:
           type: integer
           examples:
@@ -25318,7 +25838,7 @@ components:
             that backlog at once, so the player starts without waiting. 0: the newest keyframe. The ring of every channel keeps this plus
             about one GOP (shared by all viewers).'
           examples:
-          - 4
+          - 10
           format: int32
         restreamer_prebuffer_seconds:
           type: integer
@@ -25327,6 +25847,47 @@ components:
           description: The same for restreamer lines, small so they stay close to live.
           examples:
           - 1
+          format: int32
+        on_demand_start_wait_seconds:
+          type: integer
+          minimum: 3
+          maximum: 120
+          description: How long a viewer waits for a stopped on demand channel to start before getting an error.
+          examples:
+          - 15
+          format: int32
+        slow_client_queue_mb:
+          type: integer
+          minimum: 1
+          maximum: 256
+          description: How far one live TS viewer may fall behind (megabytes queued) before it skips to live.
+          examples:
+          - 16
+          format: int32
+        slow_client_stall_seconds:
+          type: integer
+          minimum: 5
+          maximum: 600
+          description: How long a live TS viewer's connection may accept no data before it is cut.
+          examples:
+          - 60
+          format: int32
+        default_probe_size:
+          type: integer
+          minimum: 0
+          maximum: 50000000
+          description: 'ffmpeg probesize in bytes for channels that set none. 0: automatic (a fast probe, and a bigger one
+            once when the audio is missing).'
+          examples:
+          - 0
+          format: int32
+        default_analyze_duration_ms:
+          type: integer
+          minimum: 0
+          maximum: 30000
+          description: 'ffmpeg analyzeduration in milliseconds for channels that set none. 0: automatic.'
+          examples:
+          - 0
           format: int32
         hls_segment_seconds:
           type: integer
@@ -27429,11 +27990,11 @@ components:
           format: int64
           readOnly: true
         credits:
-          type: integer
+          type: number
           description: Credit balance.
           examples:
           - 250
-          format: int64
+          multipleOf: 0.01
           readOnly: true
         totp_enabled:
           type: boolean
@@ -27483,7 +28044,7 @@ components:
           maxLength: 64
         password:
           type: string
-          description: Write only. Minimum 10 characters.
+          description: Write only. Minimum 10 characters. The legacy XUI API accepts shorter ones (at least the group minimum); the account then must choose a new password at its first panel sign in.
           minLength: 10
           maxLength: 1024
           writeOnly: true
@@ -27519,6 +28080,10 @@ components:
         enabled:
           type: boolean
           default: true
+        panel_login:
+          type: boolean
+          default: true
+          description: Off means the account exists for the legacy XUI API and its lines but cannot sign in to the panel (login and sessions answer `403 panel_login_disabled`). Only admins change it, only for resellers.
         locale:
           type: string
           examples:
@@ -27600,7 +28165,7 @@ components:
           maxLength: 64
         password:
           type: string
-          description: Write only. Minimum 10 characters.
+          description: Write only. Minimum 10 characters. The legacy XUI API accepts shorter ones (at least the group minimum); the account then must choose a new password at its first panel sign in.
           minLength: 10
           maxLength: 1024
           writeOnly: true
@@ -27636,6 +28201,10 @@ components:
         enabled:
           type: boolean
           default: true
+        panel_login:
+          type: boolean
+          default: true
+          description: Off means the account exists for the legacy XUI API and its lines but cannot sign in to the panel (login and sessions answer `403 panel_login_disabled`). Only admins change it, only for resellers.
         locale:
           type: string
           examples:
@@ -27903,7 +28472,7 @@ components:
           maxLength: 64
         password:
           type: string
-          description: Write only. Minimum 10 characters.
+          description: Write only. Minimum 10 characters. The legacy XUI API accepts shorter ones (at least the group minimum); the account then must choose a new password at its first panel sign in.
           minLength: 10
           maxLength: 1024
           writeOnly: true
@@ -27939,6 +28508,10 @@ components:
         enabled:
           type: boolean
           default: true
+        panel_login:
+          type: boolean
+          default: true
+          description: Off means the account exists for the legacy XUI API and its lines but cannot sign in to the panel (login and sessions answer `403 panel_login_disabled`). Only admins change it, only for resellers.
         locale:
           type: string
           examples:
@@ -27953,10 +28526,80 @@ components:
           examples:
           - ''
       minProperties: 1
+    TailscaleStatus:
+      type: object
+      properties:
+        helper:
+          type: boolean
+          description: The setup helper (bs-setupd) answered. Without it the panel only reads the network interfaces and cannot install or connect.
+        installed:
+          type: boolean
+        installing:
+          type: boolean
+          description: The installer runs in the background. Ask again in a few seconds.
+        install_error:
+          type: string
+        state:
+          type: string
+          description: Tailscale backend state, for example NeedsLogin, Starting, Running, Stopped.
+          examples:
+          - Running
+        auth_url:
+          type: string
+          description: Open it and approve with the Tailscale account to add this server to the tailnet.
+        name:
+          type: string
+          description: MagicDNS name.
+        connected:
+          type: boolean
+          description: The server has a Tailscale address.
+        ips:
+          type: array
+          items:
+            type: string
+          examples:
+          - - 100.101.102.103
+        panel_urls:
+          type: array
+          items:
+            type: string
+          examples:
+          - - http://100.101.102.103:2082/
+        you_on_tailscale:
+          type: boolean
+          description: This request came through Tailscale, so admin only access can be turned on now.
+        admin_only:
+          type: boolean
+          description: Same as `security.admin_tailscale_only`.
+      required:
+      - helper
+      - installed
+      - installing
+      - connected
+      - ips
+      - panel_urls
+      - you_on_tailscale
+      - admin_only
+    TailscaleAction:
+      type: object
+      description: Owner only, with the password and a 2FA code.
+      properties:
+        password:
+          type: string
+          writeOnly: true
+        totp_code:
+          type: string
+          writeOnly: true
+      required:
+      - password
+      - totp_code
     PanelImportRequest:
       type: object
-      description: Migrate from the MySQL database of an Xtream compatible panel. Reseller passwords cannot be migrated (different hashing); resellers get
-        a reset link.
+      description: 'Migrate from the MySQL database of an XUI panel. Runs inside the request and answers the finished job. Available today: `users`
+        (resellers; admins are skipped, existing usernames are skipped and never changed, credits keep two decimals, sub-resellers keep their owner).
+        Resellers keep their XUI password for one sign in and must then choose a new one (`Me.password_change_required`). Other include items
+        are listed in `result.not_available`; with only those the job fails and nothing changes. The result is `{users: {found, created, admins_skipped,
+        skipped: [{username, reason}], credits, group_id, sample}}`; reason is `exists`, `invalid_username` or `unknown_password_format`.' 
       properties:
         host:
           type: string
@@ -27977,7 +28620,7 @@ components:
           - readonly
         password:
           type: string
-          description: Kept encrypted only for the job lifetime.
+          description: Used for this request only, never stored.
           writeOnly: true
         include:
           type: array
@@ -28011,6 +28654,15 @@ components:
         dry_run:
           type: boolean
           default: false
+          description: Read and check everything, then roll back. The result shows what would be created.
+        group_id:
+          type: integer
+          format: int64
+          description: Reseller group for the migrated resellers. Default the group named Resellers, else the first reseller group.
+        panel_login:
+          type: boolean
+          default: true
+          description: The migrated resellers may sign in to this panel. Off keeps them for the legacy API and their lines only.
       required:
       - host
       - database
