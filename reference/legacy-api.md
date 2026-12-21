@@ -63,7 +63,7 @@ A legacy key holds only `legacy:*` permissions. Each one also needs the matching
 |---|---|---|
 | `legacy:lines:read` | get_line, get_lines | admins, resellers |
 | `legacy:lines:write` | create_line, edit_line, delete_line, enable_line, disable_line, ban_line, unban_line | admins, resellers |
-| `legacy:users:read` | get_user | admins, resellers |
+| `legacy:users:read` | get_user, get_groups, get_group | admins, resellers |
 | `legacy:users:write` | create_user, edit_user, adjust_credits | admins, resellers |
 | `legacy:catalog:read` | get_packages, get_bouquets, get_categories, get_streams | admins, resellers |
 | `legacy:connections:read` | live_connections | admins, resellers |
@@ -104,6 +104,8 @@ A key acts as its owner and never does more than the owner's group allows. A res
 |---|---|---|
 | `user_info` | none | `data`: the key owner, `permissions`: its group |
 | `get_user` | `id` | `data`: the user |
+| `get_groups` | none | bare list of user groups (`group_id`, `group_name`, `is_admin`, `is_reseller`, ...). A reseller sees only its own group. |
+| `get_group` | `id` | `data`: the group |
 | `create_user` | `username`, `password`, `email`, `member_group_id`, `owner_id`, `status`, `notes`, `credits` | `data`: the new user |
 | `edit_user` | `id`, `username`, `email`, `status`, `notes`, `credits` | `data`: the user |
 | `adjust_credits` | `id`, `credits` (added, negative takes away), `reason` | status only |
