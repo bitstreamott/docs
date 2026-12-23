@@ -24,7 +24,7 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `version` | string | `x.y.z`. Installing a higher version upgrades. A lower one is refused. |
 | `bitstream` | string | Supported Bitstream versions: `>=1.0.0 <2.0.0`, `^1.0.0`, `~1.2.0` or `*`. |
 | `author`, `description`, `license` | string | Shown on the review screen. Description up to 500 characters. |
-| `permissions` | string[] | Admin API scopes the module may use, plus `client_routes`. |
+| `permissions` | string[] | Admin API scopes the module may use, plus `client_routes` and `catalog:sync`. |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
 | `ui.entry` | string | Path of the ES module in the zip. |
 | `hooks.filters` | object[] | `{name, fail_closed, timeout_ms}`. See [Filters](#filters). |
@@ -65,6 +65,10 @@ Hooks need no permission of their own, but the review screen lists every hook so
 |---|---|
 | `api` | Admin API call as the module's key. Path relative to `/api/v1`. |
 | `kv.get`, `kv.set`, `kv.delete`, `kv.list` | The module's own storage. |
+| `secret.get`, `secret.set`, `secret.delete` | Text up to 256 KiB, encrypted in the panel database. Use it for passwords. |
+| `lock`, `unlock` | A named lock shared by every process of the module. |
+| `panel` | The panel timezone, its version and whether a list import is running. |
+| `catalog.*` | Keep channels, movies and series in the panel. Needs the permission `catalog:sync`. See the [module contract](https://github.com/bitstreamott/spec/blob/main/modules/README.md). |
 | `log` (notification) | A line in the module log. |
 
 ## Filters
@@ -112,7 +116,7 @@ The module answers `{status, headers, body}`. When it is not running the panel a
 | Limit | Value |
 |---|---|
 | Key | up to 200 characters |
-| Value | any JSON, up to 64 KiB |
+| Value | any JSON, up to 4 MiB |
 | Keys per module | 10 000 |
 
 Data stays on upgrade. On uninstall the admin chooses to keep it or delete it. Modules cannot run SQL: a module with the control's database access could read every table.
@@ -161,7 +165,8 @@ The `sdk` object:
 | `t(key, params)` | Your `i18n` strings (`mod.<id>.<key>`). |
 | `api.get/post/put/patch/delete(path, ...)` | Your routes, `/api/v1/modules/<id>/api/<path>`. |
 | `api.admin.get(path, query)` | Read-only admin API calls allowed by your `*:read` permissions. |
-| `ui` | A few panel components (Button, Input). |
+| `ui` | Panel components: Badge, Button, Checkbox, EmptyState, Input, PageHeader, Progress, Select, Sheet, Skeleton, Switch and their parts. |
+| `confirm`, `toast`, `useFormat` | The panel confirm dialog, short messages, and numbers and dates in the panel language. |
 
 Slots. Labels and titles are keys of your `i18n` strings, or plain text:
 

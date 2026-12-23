@@ -1751,7 +1751,7 @@ paths:
       description: |-
         Resellers see lines owned by themselves and their sub-resellers.
 
-        Sortable fields: id, username, exp_date, created_at, last_activity_at, max_connections. Default `-id` (newest first).
+        Sortable fields: id, username, exp_date, created_at, last_activity_at, max_connections, active_connections (live, from the session registry). Default `-id` (newest first).
 
         Roles: `admin`, `reseller`. API key scopes: `lines:read`.
       x-roles:
@@ -1779,6 +1779,23 @@ paths:
           - expiring
           - online
           - trial
+      - name: kind
+        in: query
+        description: '`restreamer` lists restreamer lines only, `client` the other lines. Combines with `status`.'
+        schema:
+          type: string
+          enum:
+          - restreamer
+          - client
+      - name: live
+        in: query
+        description: 'Live connections now. `online`: at least one. `offline`: none. `full`: every screen in use (live connections at or above max_connections). Combines with `status`.'
+        schema:
+          type: string
+          enum:
+          - online
+          - offline
+          - full
       - name: owner_id
         in: query
         description: Lines of this owner.
@@ -4237,6 +4254,89 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /streams/{id}/watch:
+    post:
+      operationId: watchStream
+      tags:
+      - Streams
+      summary: Open the panel player for a channel
+      description: |-
+        Lets the signed in user play the channel through `GET /streams/{id}/watch/index.m3u8`. One channel at a time per user:
+        opening another one ends the first. No line and no connection slot are used, and it ends a minute after the player stops asking.
+
+        Needs a signed in user: API keys get `403 api_key_not_allowed`. Errors: `409 stream_disabled`, `409 stream_direct`,
+        `409 stream_not_running`.
+
+        Roles: `admin`. API key scopes: `streams:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:read
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: The player may start.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /streams/{id}/watch/{file}:
+    get:
+      operationId: watchStreamFile
+      tags:
+      - Streams
+      summary: Playlist or segment for the panel player
+      description: |-
+        The HLS of the channel, through the panel. `index.m3u8` lists the segments with relative names. Every request needs the login
+        of the user who opened it, and the address of the server is never shown.
+
+        Needs a signed in user: API keys get `403 api_key_not_allowed`. Errors: `409 watch_ended`, `503 stream_unavailable`.
+
+        Roles: `admin`. API key scopes: `streams:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:read
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^(index\.m3u8|[0-9]{1,18}\.ts)$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/vnd.apple.mpegurl:
+              schema:
+                type: string
+            video/mp2t:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /source-accounts:
     get:
       operationId: listSourceAccounts
@@ -5334,319 +5434,6 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-  /sync/sources:
-    get:
-      operationId: listSyncSources
-      tags:
-      - Imports
-      summary: List sync sources
-      description: |-
-        Sources the panel copies on a schedule (Sincronizador), each with its last run.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - items
-                properties:
-                  items:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/SyncSource'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-    post:
-      operationId: createSyncSource
-      tags:
-      - Imports
-      summary: Create a sync source
-      description: |-
-        Same reading as the M3U import: an Xtream compatible URL is read through its `player_api`, a year in parentheses leaves the name. An item whose URL already exists in the panel is not created. Items a source created and the source no longer lists are deleted on the next run; a run that reads nothing, or reads a kind only in part, deletes nothing. Only one enabled source may copy each kind, and runs go one at a time.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SyncSourceInput'
-      responses:
-        '201':
-          description: The source.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SyncSource'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '409':
-          description: '`sync_kind_taken`: another enabled source already copies one of these kinds. `details.name` names it.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /sync/sources/{id}:
-    put:
-      operationId: updateSyncSource
-      tags:
-      - Imports
-      summary: Replace a sync source
-      description: |-
-        A new `url` rewrites the address, and for Xtream panels the user and password, in every item the source created, so the next run keeps them.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      parameters:
-      - $ref: '#/components/parameters/Id'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SyncSourceInput'
-      responses:
-        '200':
-          description: The source.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SyncSource'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: '`sync_kind_taken`: another enabled source already copies one of these kinds. `details.name` names it.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-    delete:
-      operationId: deleteSyncSource
-      tags:
-      - Imports
-      summary: Delete a sync source
-      description: |-
-        The items it created stay in the panel.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      parameters:
-      - $ref: '#/components/parameters/Id'
-      responses:
-        '204':
-          $ref: '#/components/responses/NoContent'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /sync/sources/{id}/run:
-    post:
-      operationId: runSyncSource
-      tags:
-      - Imports
-      summary: Sync a source now
-      description: |-
-        Puts the source first in line. Runs are import jobs of kind `sync`; the source shows its `last_job`.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      parameters:
-      - $ref: '#/components/parameters/Id'
-      responses:
-        '202':
-          description: Queued.
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /sync/sources/{id}/balance:
-    post:
-      operationId: balanceSyncSource
-      tags:
-      - Imports
-      summary: Check the accounts of a source now
-      description: |-
-        For a source with `xtream_multi`. Each account is read through `player_api` (status, expiry, connections). Items of an expired, disabled or unreachable account move to working accounts. An account at 80 % or more of its connections gives its busiest items to accounts with room. The check runs on its own every `balance_interval_min` minutes; this puts it first in line. The result lands in `last_balance`.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      parameters:
-      - $ref: '#/components/parameters/Id'
-      responses:
-        '202':
-          description: Queued.
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '409':
-          description: '`sync_not_multi`: the source does not use several Xtream accounts.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
-  /sync/sources/{id}/added:
-    get:
-      operationId: listSyncSourceAdded
-      tags:
-      - Imports
-      summary: What the last sync created
-      description: |-
-        Items the last run of the source created: channels, movies, series and episodes that carry the source and were created while that run ran. Oldest first, at most 1000; `total` counts all. Removed items are only counted in `last_job.result.removed`.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      parameters:
-      - $ref: '#/components/parameters/Id'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/SyncAddedItem'
-                  total:
-                    type: integer
-                required:
-                - data
-                - total
-        '404':
-          $ref: '#/components/responses/NotFound'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-  /sync/groups:
-    post:
-      operationId: listSyncGroups
-      tags:
-      - Imports
-      summary: Read the categories of a source
-      description: |-
-        Lists the provider categories per kind, for picking which ones to copy.
-
-        Roles: `admin`. API key scopes: `streams:write`, `vod:write`.
-      x-roles:
-      - admin
-      x-required-scopes:
-      - streams:write
-      - vod:write
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-              - url
-              properties:
-                url:
-                  type: string
-                  format: uri
-                kinds:
-                  type: array
-                  items:
-                    $ref: '#/components/schemas/SyncKind'
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - groups
-                properties:
-                  groups:
-                    type: object
-                    description: Category names per kind (live, movie, series, radio).
-                    additionalProperties:
-                      type: array
-                      items:
-                        type: string
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '503':
-          description: '`source_unreachable`: the source could not be read.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '403':
-          $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
   /epg/sources:
     get:
       operationId: listEpgSources
@@ -5902,8 +5689,12 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/EpgProgramme'
+                  timezone:
+                    type: string
+                    description: Time zone of the panel, to show the times in.
                 required:
                 - data
+                - timezone
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -6785,6 +6576,178 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /nodes/{id}/update:
+    post:
+      operationId: startNodeUpdate
+      tags:
+      - Nodes
+      summary: Start the gradual update of a server
+      description: |-
+        A new version of bs-node waits next to the running one (`update.state` is `ready`). From this call on, new viewers
+        go to the new version and whoever is watching stays on the old one, without a cut. A channel moves when nobody
+        watches it on the old version any more, and the provider never gets a second connection for it. With
+        `finish_time`, whoever is still on the old version at that time is moved then (their player reconnects).
+        `409 no_update`, `409 update_offline` or `409 update_port_closed` (viewers cannot reach the port of the new version).
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeRolloutSchedule'
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    patch:
+      operationId: scheduleNodeUpdate
+      tags:
+      - Nodes
+      summary: Change when a gradual update ends
+      description: |-
+        Sets or clears the time at which the last viewers are moved. `409 no_update`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NodeRolloutSchedule'
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    delete:
+      operationId: discardNodeUpdate
+      tags:
+      - Nodes
+      summary: Discard a new version that is waiting
+      description: |-
+        Stops the waiting version. Only before the update starts (`update.state` is `ready`). `409 no_update`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /nodes/{id}/update/finish:
+    post:
+      operationId: finishNodeUpdate
+      tags:
+      - Nodes
+      summary: End a gradual update now
+      description: |-
+        Moves whoever is still on the old version within seconds: their player reconnects. `409 no_update`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /nodes/{id}/update/revert:
+    post:
+      operationId: revertNodeUpdate
+      tags:
+      - Nodes
+      summary: Go back to the previous version
+      description: |-
+        New viewers go to the previous version again and the new one empties in the same gradual way. Nobody is cut.
+        `409 no_update` or `409 update_offline`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Node'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /nodes/{id}/port-speed:
     put:
       operationId: setNodePortSpeed
@@ -6977,6 +6940,22 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: line_kind
+        in: query
+        description: Only restreamer lines, or only end clients.
+        schema:
+          type: string
+          enum:
+          - restreamer
+          - client
+      - name: state
+        in: query
+        description: Only sessions still opening (`pending`) or already playing (`active`).
+        schema:
+          type: string
+          enum:
+          - pending
+          - active
       - name: series_id
         in: query
         description: Only viewers of an episode of this series.
@@ -7534,6 +7513,226 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /dashboard/client-health:
+    get:
+      operationId: getClientHealth
+      tags:
+      - Stats
+      summary: Clients that keep freezing
+      description: |-
+        Clients whose player keeps reopening a live channel. A reopen is the same player (line, address and user agent) opening the same channel again within 30 seconds of the end of its session, with no other channel in between: a player that freezes does that. A client is listed with `min_reopens` or more (10 in 6 hours, 20 in 24 hours, 40 in 7 days) and at least `min_per_hour` for each hour watched.
+
+        Restreamer lines and lines with 10 connections or more are in `resale`, apart from `clients`: their players open and close channels all day. `devices` covers the last 7 days whatever the window. Sessions still going count as time watched. Cached 60 seconds for 6 hours, 5 minutes for longer windows (`bs:cache:clienthealth:{hours}`).
+
+        Roles: `admin`. API key scopes: `stats:read`. Resellers get 403.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - stats:read
+      parameters:
+      - name: hours
+        in: query
+        description: Window in hours.
+        schema:
+          type: integer
+          enum: [6, 24, 168]
+          default: 6
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientHealth'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /dashboard/client-health/{id}:
+    get:
+      operationId: getClientDiagnosis
+      tags:
+      - Stats
+      summary: Diagnosis of one client
+      description: |-
+        The live sessions of one line in the window: the ones going now, by app and format, by channel, and one by one. Each session that was opened again right after has `back_s` and `why`, with what was recorded at that moment. Works for any line.
+
+        Roles: `admin`. API key scopes: `stats:read`. Resellers get 403.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - stats:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Line id.
+        schema:
+          type: integer
+          format: int64
+      - name: hours
+        in: query
+        description: Window in hours.
+        schema:
+          type: integer
+          enum: [6, 24, 168]
+          default: 6
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientDiagnosis'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /dashboard/stability:
+    get:
+      operationId: getChannelStability
+      tags:
+      - Stats
+      summary: Channel stability
+      description: |-
+        Live channels with trouble in the last 6 hours, 24 hours or 7 days, in three groups. Errors of a channel less than 5 minutes apart count as one fall.
+
+        - `dead`: not playing now and without a break for an hour or more.
+        - `unstable`: fell many times on its own and came back: 3 in 6 hours, 6 in 24 hours, 20 in 7 days (`min_falls`). Falls that are part of an outage do not count.
+        - `outages`: many channels that fell within 2 minutes of each other (a tenth of the live channels, at least 5, at most 20 are needed). `host` is the source host most of them share.
+
+        `dead` and `unstable` carry up to 1000 channels, the worst first. `counts` has the full numbers. `hosts` and `reasons` count the same channels by source host and by error code. Times off air come from the logged errors, so they are approximate. Cached 60 seconds for 6 hours, 5 minutes for longer windows (`bs:cache:stability:{hours}`).
+
+        Roles: `admin`. API key scopes: `stats:read`. Resellers get 403.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - stats:read
+      parameters:
+      - name: hours
+        in: query
+        description: Window in hours.
+        schema:
+          type: integer
+          enum: [6, 24, 168]
+          default: 6
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelStability'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /dashboard/stability/outage:
+    get:
+      operationId: getChannelOutage
+      tags:
+      - Stats
+      summary: One outage, with its channels
+      description: |-
+        The outage that began at `at`, as listed by `GET /dashboard/stability` for the same `hours`. `rows` has every channel, the ones still off air first.
+
+        Roles: `admin`. API key scopes: `stats:read`. Resellers get 403.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - stats:read
+      parameters:
+      - name: at
+        in: query
+        required: true
+        description: The `at` of the outage.
+        schema:
+          type: string
+          format: date-time
+      - name: hours
+        in: query
+        description: Window in hours.
+        schema:
+          type: integer
+          enum: [6, 24, 168]
+          default: 6
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelOutage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /dashboard/stability/{id}:
+    get:
+      operationId: getChannelDiagnosis
+      tags:
+      - Stats
+      summary: Diagnosis of one channel
+      description: |-
+        Falls, sources, provider and clients of one live channel in the window, with the likely cause.
+
+        Roles: `admin`. API key scopes: `stats:read`. Resellers get 403.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - stats:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Stream id.
+        schema:
+          type: integer
+          format: int64
+      - name: hours
+        in: query
+        description: Window in hours.
+        schema:
+          type: integer
+          enum: [6, 24, 168]
+          default: 6
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelDiagnosis'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
   /dashboard/machines:
@@ -9730,6 +9929,9 @@ paths:
                           type: string
                           examples:
                           - active
+                        account:
+                          type: string
+                          description: Id of the account that sees the zone. Empty for the main account.
                 required:
                 - data
         '401':
@@ -9740,6 +9942,87 @@ paths:
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /cloudflare/accounts:
+    post:
+      operationId: addCloudflareAccount
+      tags:
+      - Cloudflare
+      summary: Connect another Cloudflare account
+      description: |-
+        Its domains can then be added to the domain list like the main account's. DNS, Origin Rules and certificates of each domain use the key of its own account. The main account must be connected first.
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  maxLength: 60
+                email:
+                  type: string
+                  maxLength: 200
+                  description: Email of the account. With it, api_token is the Global API Key; without it, an API token.
+                api_token:
+                  type: string
+                  minLength: 20
+                  writeOnly: true
+              required:
+              - label
+              - api_token
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CloudflareStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /cloudflare/accounts/{id}:
+    delete:
+      operationId: removeCloudflareAccount
+      tags:
+      - Cloudflare
+      summary: Disconnect another Cloudflare account
+      description: |-
+        Refused while a domain of the account is in the domain list.
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /cloudflare/sync:
     post:
       operationId: syncCloudflareDns
@@ -10258,6 +10541,132 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /domains/extra:
+    post:
+      operationId: addExtraPanelDomain
+      tags:
+      - Domains
+      summary: Add a panel domain proxied by another Cloudflare account
+      description: |-
+        Adds one more panel host that the owner proxies through a Cloudflare account the panel does not manage, then checks it like `POST /domains/extra/{host}/check`. The panel never changes that account: the owner creates the proxied record (orange cloud) and, to drop the port from the address, an Origin Rule from 443 to the panel HTTPS port. Hosts of the domains plan, of the connected Cloudflare domains and of the servers are refused.
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                host:
+                  type: string
+                  examples:
+                  - painel.outrodominio.com
+              required:
+              - host
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainsView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /domains/extra/{host}/check:
+    post:
+      operationId: checkExtraPanelDomain
+      tags:
+      - Domains
+      summary: Check a panel domain proxied by another Cloudflare account
+      description: |-
+        The name must resolve only to Cloudflare addresses, and a request to it must come back to this panel: on 443 (`ports` standard) or on the panel HTTPS port (`ports` panel). With 443 working, an http-01 certificate is ordered so Cloudflare can use SSL Full (strict).
+
+        Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      parameters:
+      - name: host
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainsView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /domains/extra/{host}:
+    delete:
+      operationId: removeExtraPanelDomain
+      tags:
+      - Domains
+      summary: Remove a panel domain proxied by another Cloudflare account
+      description: 'Roles: `admin`. API key scopes: `settings:write`.'
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      parameters:
+      - name: host
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DomainsView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /domains/probe/{token}:
+    get:
+      operationId: probeDomain
+      tags:
+      - Domains
+      summary: Answer a domain check
+      description: Answers the token of a domain check that is running now, so the panel knows a request to the domain reached it. No authentication.
+      security: []
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The token
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/NotFound'
   /domains/dns:
     post:
       operationId: syncDomainsDns
@@ -11503,15 +11912,151 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-    post:
-      operationId: installModule
+  /store:
+    get:
+      operationId: listStore
       tags:
       - Modules
-      summary: Install or upgrade a module
+      summary: List the plugin store
       description: |-
-        Installs a module package (zip). A higher version of an installed module upgrades it and keeps its settings and data. The same or a lower version is `409 already_installed` / `409 downgrade`.
+        Plugins of the Bitstream store with their price, what this panel has installed and what its license may use. This server asks the store; the browser never does. Without a license key, or when the store does not answer, `state` says so and the list is empty.
 
-        The package must be signed by a trusted publisher key, unless developer mode is on. Needs the password again, plus a 2FA code when 2FA is on.
+        Roles: `admin`. API key scopes: `modules:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - modules:read
+      responses:
+        '200':
+          description: Store.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /store/refresh:
+    post:
+      operationId: refreshStore
+      tags:
+      - Modules
+      summary: Check the license's plugins again
+      description: |-
+        Asks the store which plugins this license may use now, then stops or starts installed plugins to match.
+
+        Roles: `admin`. API key scopes: `modules:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - modules:write
+      responses:
+        '204':
+          description: Done.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: The store could not be reached (`store_unreachable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /store/photos/{id}:
+    get:
+      operationId: getStorePhoto
+      tags:
+      - Modules
+      summary: Get a store photo
+      description: |-
+        Photo or icon of a plugin (PNG, JPEG or WebP), fetched by this server.
+
+        Roles: `admin`. API key scopes: `modules:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - modules:read
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Image.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: The store could not be reached (`store_unreachable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /store/plugins/{id}/inspect:
+    post:
+      operationId: inspectStorePlugin
+      tags:
+      - Modules
+      summary: Check a plugin before installing
+      description: |-
+        Downloads the current version, checks its signature and returns what it asks for, without installing it. Problems that block the install are in `problems`. `403 plugin_not_granted` when the license does not have it.
+
+        Roles: `admin`. API key scopes: `modules:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - modules:write
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModuleReview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: The store could not be reached (`store_unreachable`), or it sent a package that cannot be used (`package_refused`). Nothing was installed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /store/plugins/{id}/install:
+    post:
+      operationId: installStorePlugin
+      tags:
+      - Modules
+      summary: Install or update a plugin
+      description: |-
+        Installs the given version from the store. A higher version of an installed plugin updates it and keeps its settings and data. The same or a lower version is refused (`already_installed`, `downgrade`). Needs the password again, plus a 2FA code when 2FA is on.
 
         Needs a signed in user: API keys get `403 api_key_not_allowed`.
 
@@ -11522,16 +12067,23 @@ paths:
       - modules:write
       security:
       - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
-          multipart/form-data:
+          application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
-                file:
+                version:
                   type: string
-                  format: binary
+                  description: The version the person reviewed.
                 password:
                   type: string
                 code:
@@ -11541,7 +12093,7 @@ paths:
                   type: boolean
                   default: false
               required:
-              - file
+              - version
               - password
       responses:
         '201':
@@ -11556,49 +12108,68 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '429':
           $ref: '#/components/responses/TooManyRequests'
-  /modules/inspect:
+        '503':
+          description: The store could not be reached (`store_unreachable`), or it sent a package that cannot be used (`package_refused`). Nothing was installed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /store/plugins/{id}/request:
     post:
-      operationId: inspectModule
+      operationId: requestStorePlugin
       tags:
       - Modules
-      summary: Check a module package before installing
+      summary: Ask for a plugin
       description: |-
-        Validates the package (manifest, file hashes, signature, Bitstream version) and returns what it asks for, without installing anything. Problems that block the install are in `problems`.
+        Sends a request for a plugin this license does not have. The store team answers it. `409 plugin_already_granted` when the license has it.
 
         Roles: `admin`. API key scopes: `modules:write`.
       x-roles:
       - admin
       x-required-scopes:
       - modules:write
-      requestBody:
+      parameters:
+      - name: id
+        in: path
         required: true
+        schema:
+          type: string
+      requestBody:
+        required: false
         content:
-          multipart/form-data:
+          application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
-                file:
+                note:
                   type: string
-                  format: binary
-              required:
-              - file
+                  maxLength: 500
       responses:
-        '200':
-          description: Review.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ModuleReview'
+        '204':
+          description: Done.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          description: The store could not be reached (`store_unreachable`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /modules/config:
     get:
       operationId: getModulesConfig
@@ -11628,7 +12199,7 @@ paths:
       - Modules
       summary: Change module system settings
       description: |-
-        Turning developer mode on or changing trusted keys needs the password again (and a 2FA code when 2FA is on). Turning safe mode on stops every module at once.
+        Turning safe mode on stops every module at once.
 
         Needs a signed in user: API keys get `403 api_key_not_allowed`.
 
@@ -11649,17 +12220,6 @@ paths:
               properties:
                 safe_mode:
                   type: boolean
-                developer_mode:
-                  type: boolean
-                trusted_keys:
-                  type: array
-                  maxItems: 50
-                  items:
-                    $ref: '#/components/schemas/ModuleTrustedKey'
-                password:
-                  type: string
-                code:
-                  type: string
       responses:
         '200':
           description: Saved.
@@ -11673,8 +12233,6 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '429':
-          $ref: '#/components/responses/TooManyRequests'
   /modules/ui:
     get:
       operationId: listModuleUI
@@ -16291,9 +16849,13 @@ components:
           - node
           - connection
           - log
+          - channels
+          - outage
+          - clients
+          - client
         subject_id:
           type: string
-          description: Stream id, node id, connection session id, or stream id for logs.
+          description: 'Stream id, node id, connection session id, or stream id for logs. For channels: the window in hours (6, 24 or 168). For outage: the window, @ and the `at` of the outage, like 6@2026-12-22T12:00:00Z. For clients: the window. For client: the window, @ and the line id, like 6@42.'
           examples:
           - '101'
         node_id:
@@ -18019,6 +18581,12 @@ components:
         client_proxied:
           type: boolean
           default: true
+        extra_hosts:
+          type: array
+          readOnly: true
+          description: More panel hosts proxied by Cloudflare accounts the panel does not manage. Changed with `/domains/extra`, never with `PUT /domains`.
+          items:
+            $ref: '#/components/schemas/DomainsExtraHost'
       required:
       - admin_panel
       - admin_api
@@ -18028,6 +18596,45 @@ components:
       - client_api_on_admin_hosts
       - admin_proxied
       - client_proxied
+    DomainsExtraHost:
+      type: object
+      properties:
+        host:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - ok
+          - dns_missing
+          - not_cloudflare
+          - unreachable
+          description: "`not_cloudflare`: the name points straight at a server; the panel ports only accept Cloudflare. `unreachable`: Cloudflare does not bring the name to this panel."
+        ports:
+          type: string
+          enum:
+          - standard
+          - panel
+          - ''
+          description: "`standard`: the panel opens on https://host/. `panel`: only with the panel HTTPS port (https://host:2083/), add an Origin Rule to drop it."
+        addresses:
+          type: array
+          items:
+            type: string
+        error:
+          type: string
+        checked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - host
+      - status
+      - ports
+      - addresses
+      - error
+      - checked_at
     DomainIssue:
       type: object
       properties:
@@ -18250,9 +18857,30 @@ components:
           description: Cloudflare domains the panel uses, in order. Each server's main domain is the first domain that covers it; the others follow in list order. Before a list is saved it holds the one zone of `zone_id`, covering the panel and every server. `zone_id` and `zone_name` follow the first domain with `panel`.
           items:
             $ref: '#/components/schemas/CloudflareDomain'
+        accounts:
+          type: array
+          description: Other Cloudflare accounts besides the main one. Their domains appear in `/cloudflare/zones` with the account id.
+          items:
+            $ref: '#/components/schemas/CloudflareAccount'
       required:
       - token_set
       - auto_sync
+    CloudflareAccount:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+          examples:
+          - Conta B
+        hint:
+          type: string
+          description: Last 4 characters of the key.
+      required:
+      - id
+      - label
+      - hint
     CloudflareDomain:
       type: object
       description: One Cloudflare zone of the account. Each host is synced in the domain it ends with (the longest match).
@@ -18282,6 +18910,10 @@ components:
           items:
             type: integer
             format: int64
+        account:
+          type: string
+          readOnly: true
+          description: Id of the Cloudflare account that holds the domain. Empty for the main account. Set from the zone when the list is saved.
       required:
       - zone_id
       - panel
@@ -20409,376 +21041,6 @@ components:
       required:
       - data
       - meta
-    SyncKind:
-      type: string
-      enum:
-      - live
-      - movie
-      - series
-      - radio
-    SyncSourceInput:
-      type: object
-      required:
-      - name
-      - url
-      - kinds
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 128
-        url:
-          type: string
-          format: uri
-          description: Provider M3U or Xtream URL. Holds credentials.
-        enabled:
-          type: boolean
-          default: true
-        kinds:
-          type: array
-          items:
-            $ref: '#/components/schemas/SyncKind'
-        groups:
-          type: array
-          description: Provider categories to copy. Empty copies every category, new ones included.
-          items:
-            type: string
-        times:
-          type: array
-          description: Check times, HH:MM in the panel timezone.
-          maxItems: 24
-          items:
-            type: string
-            pattern: '^([01]\d|2[0-3]):[0-5]\d$'
-        mode:
-          type: string
-          description: Channel and radio mode. Default is the panel default mode.
-          enum:
-          - ffmpeg
-          - llod_ffmpeg
-          - llod
-          - direct
-        direct_source:
-          type: boolean
-          description: Movies and episodes are handed to the player instead of passing through a server.
-        node_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-        bouquet_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-        account_id:
-          type:
-          - integer
-          - 'null'
-          format: int64
-        xtream_multi:
-          type: boolean
-          default: false
-          description: Several accounts on the same Xtream panel. Needs an Xtream URL. Items are spread across the accounts by active connections, and items of a failed account move to working ones.
-        balance_interval_min:
-          type: integer
-          minimum: 5
-          maximum: 1440
-          default: 60
-          description: Minutes between account checks when `xtream_multi` is on. Apart from the sync `times`.
-        accounts:
-          type: array
-          maxItems: 100
-          description: Accounts on the host of `url` (only the user and password differ). The account of `url` is always added. Leave out to keep the saved accounts; a list replaces them, matched by username.
-          items:
-            $ref: '#/components/schemas/SyncSourceAccountInput'
-    SyncAddedItem:
-      type: object
-      required:
-      - kind
-      - id
-      - name
-      - category
-      - created_at
-      properties:
-        kind:
-          type: string
-          enum:
-          - live
-          - radio
-          - created
-          - movie
-          - series
-          - episode
-        id:
-          type: integer
-          format: int64
-        name:
-          type: string
-          description: For an episode, the series name with season and episode (S01E02) and its title.
-        category:
-          type:
-          - string
-          - 'null'
-        created_at:
-          type: string
-          format: date-time
-    SyncSource:
-      type: object
-      required:
-      - id
-      - name
-      - url
-      - enabled
-      - kinds
-      - groups
-      - times
-      - mode
-      - direct_source
-      - node_ids
-      - bouquet_ids
-      - created_at
-      - xtream_multi
-      - balance_interval_min
-      - accounts
-      properties:
-        id:
-          type: integer
-          format: int64
-        name:
-          type: string
-          minLength: 1
-          maxLength: 128
-        url:
-          type: string
-          format: uri
-          description: Provider M3U or Xtream URL. Holds credentials.
-        enabled:
-          type: boolean
-          default: true
-        kinds:
-          type: array
-          items:
-            $ref: '#/components/schemas/SyncKind'
-        groups:
-          type: array
-          description: Provider categories to copy. Empty copies every category, new ones included.
-          items:
-            type: string
-        times:
-          type: array
-          description: Check times, HH:MM in the panel timezone.
-          maxItems: 24
-          items:
-            type: string
-            pattern: '^([01]\d|2[0-3]):[0-5]\d$'
-        mode:
-          type: string
-          description: Channel and radio mode. Default is the panel default mode.
-          enum:
-          - ffmpeg
-          - llod_ffmpeg
-          - llod
-          - direct
-        direct_source:
-          type: boolean
-          description: Movies and episodes are handed to the player instead of passing through a server.
-        node_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-        bouquet_ids:
-          type: array
-          items:
-            type: integer
-            format: int64
-        account_id:
-          type:
-          - integer
-          - 'null'
-          format: int64
-        requested_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-          description: Set by a run request until the run starts.
-        last_run_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        last_job:
-          oneOf:
-          - $ref: '#/components/schemas/Job'
-          - type: 'null'
-        created_at:
-          type: string
-          format: date-time
-        xtream_multi:
-          type: boolean
-        balance_interval_min:
-          type: integer
-          minimum: 5
-          maximum: 1440
-        balance_requested_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-          description: Set by a check request until the check runs.
-        last_balance_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        last_balance:
-          oneOf:
-          - $ref: '#/components/schemas/SyncBalance'
-          - type: 'null'
-        accounts:
-          type: array
-          items:
-            $ref: '#/components/schemas/SyncSourceAccount'
-    SyncSourceAccountInput:
-      type: object
-      required:
-      - username
-      - password
-      properties:
-        username:
-          type: string
-          minLength: 1
-          maxLength: 255
-        password:
-          type: string
-          minLength: 1
-          maxLength: 255
-    SyncSourceAccount:
-      type: object
-      description: One account of an `xtream_multi` source with what the last check read. The items it serves are those whose URL holds its user and password.
-      required:
-      - id
-      - username
-      - password
-      - status
-      - exp_date
-      - active_cons
-      - max_connections
-      - items
-      - checked_at
-      - failed_at
-      - error
-      properties:
-        id:
-          type: integer
-          format: int64
-        username:
-          type: string
-        password:
-          type: string
-          description: Shown to admins, like the source URL that holds credentials too. Stored encrypted.
-        status:
-          type: string
-          enum:
-          - unknown
-          - ok
-          - failed
-          description: '`unknown` until the first check.'
-        exp_date:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        active_cons:
-          type:
-          - integer
-          - 'null'
-          description: Connections in use, as the provider reports them.
-        max_connections:
-          type:
-          - integer
-          - 'null'
-          description: 0 means unlimited.
-        items:
-          type: integer
-          description: Items of the source using this account.
-        checked_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-        failed_at:
-          type:
-          - string
-          - 'null'
-          format: date-time
-          description: When it started failing. Cleared once it works again.
-        error:
-          type: string
-          enum:
-          - ''
-          - unreachable
-          - login_refused
-          - disabled
-          - expired
-    SyncBalance:
-      type: object
-      description: Last account check of an `xtream_multi` source.
-      required:
-      - at
-      - accounts
-      - working
-      - moved
-      - moves
-      - error
-      properties:
-        at:
-          type: string
-          format: date-time
-        accounts:
-          type: integer
-        working:
-          type: integer
-        moved:
-          type: integer
-          description: Items that changed account.
-        moves:
-          type: array
-          description: The first 100 moves.
-          items:
-            type: object
-            required:
-            - kind
-            - id
-            - from
-            - to
-            - reason
-            properties:
-              kind:
-                type: string
-                enum:
-                - stream
-                - movie
-                - episode
-              id:
-                type: integer
-                format: int64
-              from:
-                type: string
-                description: Username. Empty when the item used no account of the source.
-              to:
-                type: string
-              reason:
-                type: string
-                enum:
-                - account_failed
-                - no_account
-                - near_limit
-        error:
-          type: string
-          description: '`not_xtream` or `internal`; empty when the check ran.'
     Job:
       type: object
       properties:
@@ -21302,6 +21564,42 @@ components:
         hide_adult:
           type: boolean
           description: Leave adult categories (is_adult) out of this line's lists, playlists and EPG, and refuse to play them.
+        live_format:
+          type: string
+          description: >-
+            How the line gets live channels when the app asks for TS. default: the streaming setting auto_hls decides.
+            auto: an app that keeps reopening a channel in TS is tried in HLS, and stays there when it plays.
+            hls: always HLS. app: what the app asks for. Lines without the m3u8 output always get what they ask for.
+            Sending it, also with the same value, forgets what was found out about the apps (live_players).
+          enum:
+          - default
+          - auto
+          - hls
+          - app
+          default: default
+        live_players:
+          type: array
+          readOnly: true
+          description: What the automatic live format found out about each app or TV. Only in answers with one line, not in lists.
+          items:
+            type: object
+            required:
+            - user_agent
+            - state
+            - since
+            properties:
+              user_agent:
+                type: string
+              state:
+                type: string
+                description: 'trying: HLS is being tried. hls: it plays, the app gets HLS. ts: HLS did not work, the app gets TS.'
+                enum:
+                - trying
+                - hls
+                - ts
+              since:
+                type: string
+                format: date-time
         enabled:
           type: boolean
           default: true
@@ -21479,6 +21777,19 @@ components:
         hide_adult:
           type: boolean
           description: Leave adult categories (is_adult) out of this line's lists, playlists and EPG, and refuse to play them.
+        live_format:
+          type: string
+          description: >-
+            How the line gets live channels when the app asks for TS. default: the streaming setting auto_hls decides.
+            auto: an app that keeps reopening a channel in TS is tried in HLS, and stays there when it plays.
+            hls: always HLS. app: what the app asks for. Lines without the m3u8 output always get what they ask for.
+            Sending it, also with the same value, forgets what was found out about the apps (live_players).
+          enum:
+          - default
+          - auto
+          - hls
+          - app
+          default: default
         enabled:
           type: boolean
           default: true
@@ -21658,6 +21969,19 @@ components:
         hide_adult:
           type: boolean
           description: Leave adult categories (is_adult) out of this line's lists, playlists and EPG, and refuse to play them.
+        live_format:
+          type: string
+          description: >-
+            How the line gets live channels when the app asks for TS. default: the streaming setting auto_hls decides.
+            auto: an app that keeps reopening a channel in TS is tried in HLS, and stays there when it plays.
+            hls: always HLS. app: what the app asks for. Lines without the m3u8 output always get what they ask for.
+            Sending it, also with the same value, forgets what was found out about the apps (live_players).
+          enum:
+          - default
+          - auto
+          - hls
+          - app
+          default: default
         enabled:
           type: boolean
           default: true
@@ -23178,6 +23502,12 @@ components:
           items:
             type: integer
             format: int64
+        update:
+          description: The gradual update of this server. Null when no new version waits or runs next to the current one.
+          readOnly: true
+          anyOf:
+          - $ref: '#/components/schemas/NodeRollout'
+          - type: 'null'
         notes:
           type: string
           maxLength: 4000
@@ -23546,7 +23876,6 @@ components:
           - backups
           - db_tls
           - redis_auth
-          - nodes_on_control
           - shared_host
           - panel_edges
           - clock_sync
@@ -23705,6 +24034,558 @@ components:
             - control
             - node
             - proxy
+    UnstableChannel:
+      type: object
+      required: [stream_id, name, falls, down_s, reason, host, since, last_fall_at, sources, viewers, cause]
+      properties:
+        stream_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        falls:
+          type: integer
+          description: Falls of the channel on its own, outages left out.
+        down_s:
+          type: integer
+          format: int64
+          description: Seconds off air in the window, approximate.
+        reason:
+          type: string
+          description: Most common error code of the falls (`no_data`, `not_found`, `forbidden`, ...).
+        host:
+          type: string
+          description: Host of the first source. Empty when there is none.
+        since:
+          type: [string, 'null']
+          format: date-time
+          description: When a dead channel went off air. Null when it was before the window, and for unstable channels.
+        last_fall_at:
+          type: [string, 'null']
+          format: date-time
+        sources:
+          type: integer
+          description: Enabled sources.
+        viewers:
+          type: integer
+          description: Clients that opened the channel or tried to in the window.
+        cause:
+          type: string
+          description: |-
+            Likely cause. `provider_down`: half or more of the channels of its provider are dead. `outage`: it mostly falls together with others. `removed`, `access`, `unreachable`, `no_signal`, `closed`, `provider_error` and `unknown` follow the error code. Empty when the channel did not fall.
+          enum: ['', provider_down, outage, removed, access, unreachable, no_signal, closed, provider_error, unknown]
+    StabilityGroup:
+      type: object
+      required: [key, channels, dead, unstable, reason]
+      properties:
+        key:
+          type: string
+          description: Source host, or error code.
+        channels:
+          type: integer
+          description: Live channels whose first source is on this host. 0 for error codes.
+        dead:
+          type: integer
+        unstable:
+          type: integer
+        reason:
+          type: string
+          description: Most common error code of the host. Empty for error codes.
+    StabilityPoint:
+      type: object
+      required: [at, own, together]
+      properties:
+        at:
+          type: string
+          format: date-time
+        own:
+          type: integer
+          description: Falls of channels on their own.
+        together:
+          type: integer
+          description: Falls that are part of an outage.
+    OutageChannel:
+      type: object
+      required: [stream_id, name, host, reason, down_s, 'off']
+      properties:
+        stream_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        host:
+          type: string
+        reason:
+          type: string
+        down_s:
+          type: integer
+          format: int64
+        'off':
+          type: boolean
+          description: Not playing now.
+    ChannelFall:
+      type: object
+      required: [start, end, reason, together, ongoing]
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+          description: Last error of the fall.
+        reason:
+          type: string
+        together:
+          type: boolean
+          description: Part of an outage.
+        ongoing:
+          type: boolean
+    SourceState:
+      type: object
+      required: [id, position, host, errors, code, message, last_error_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        position:
+          type: integer
+          description: 1 is the main source.
+        host:
+          type: string
+        errors:
+          type: integer
+          description: Errors logged in the window.
+        code:
+          type: string
+          description: Code of the last error.
+        message:
+          type: string
+          description: Text of the last error, addresses removed.
+        last_error_at:
+          type: [string, 'null']
+          format: date-time
+    ChannelDiagnosis:
+      allOf:
+      - $ref: '#/components/schemas/UnstableChannel'
+      - type: object
+        required: [window_hours, group, state, falls_total, history, source_states, provider, played, failed]
+        properties:
+          window_hours:
+            type: integer
+          group:
+            type: string
+            enum: ['', dead, unstable]
+          state:
+            type: string
+            description: State of the channel now, as in StreamHealth.
+          falls_total:
+            type: integer
+            description: Every fall in the window, outages included.
+          history:
+            type: array
+            description: Newest first, up to 100.
+            items:
+              $ref: '#/components/schemas/ChannelFall'
+          source_states:
+            type: array
+            items:
+              $ref: '#/components/schemas/SourceState'
+          provider:
+            $ref: '#/components/schemas/StabilityGroup'
+          played:
+            type: integer
+            description: Clients that opened the channel.
+          failed:
+            type: integer
+            description: Clients that tried and could not.
+    ChannelOutage:
+      type: object
+      required: [at, until, channels, still_down, host, host_channels]
+      properties:
+        at:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+          description: When the last of its channels fell.
+        rows:
+          type: array
+          description: Only in `GET /dashboard/stability/outage`.
+          items:
+            $ref: '#/components/schemas/OutageChannel'
+        channels:
+          type: integer
+        still_down:
+          type: integer
+          description: Channels of this outage not playing now.
+        host:
+          type: string
+        host_channels:
+          type: integer
+          description: Channels of this outage whose first source is on `host`.
+    ChannelStability:
+      type: object
+      required: [generated_at, window_hours, min_falls, channels, counts, dead, unstable, outages, hosts, reasons, series]
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        window_hours:
+          type: integer
+        min_falls:
+          type: integer
+          description: Falls that make a channel unstable in this window.
+        channels:
+          type: integer
+          description: Live channels checked.
+        hosts:
+          type: array
+          description: Source hosts with dead or unstable channels, the worst first.
+          items:
+            $ref: '#/components/schemas/StabilityGroup'
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/StabilityGroup'
+        series:
+          type: array
+          description: Falls over the window, in 24 equal steps.
+          items:
+            $ref: '#/components/schemas/StabilityPoint'
+        counts:
+          type: object
+          required: [dead, unstable, outages]
+          properties:
+            dead:
+              type: integer
+            unstable:
+              type: integer
+            outages:
+              type: integer
+        dead:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnstableChannel'
+        unstable:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnstableChannel'
+        outages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelOutage'
+    StuckClient:
+      type: object
+      required: [line_id, username, reopens, sessions, watched_s, longest_s, device, output, stream_id, channel, channels, isp, first_byte_ms, last_at, cause, cause_reopens]
+      properties:
+        line_id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        reopens:
+          type: integer
+        sessions:
+          type: integer
+        watched_s:
+          type: integer
+        longest_s:
+          type: integer
+          description: Longest session.
+        device:
+          type: string
+          description: App or TV that reopened the most. It is what the player says of itself. Empty when it says nothing.
+        output:
+          type: string
+          description: ts, hls or dash.
+        stream_id:
+          type: integer
+          format: int64
+          description: Channel reopened the most.
+        channel:
+          type: string
+        channels:
+          type: integer
+          description: Channels opened in the window.
+        isp:
+          type: string
+        first_byte_ms:
+          type: integer
+          description: Typical time the server took to send the first data.
+        last_at:
+          type: string
+          format: date-time
+        cause:
+          type: string
+          enum: [taken, server_cut, no_data, channel_error, source_pause, client_slow, group, overlap, unknown, '']
+          description: What half or more of the reopens have in common, see `why` of ClientSession. `unknown` when nothing recorded explains half of them. Empty when the line is not in the list.
+        cause_reopens:
+          type: integer
+          description: Reopens with that cause.
+    DevicePlays:
+      type: object
+      required: [device, output, clients, held, sessions, stuck]
+      properties:
+        device:
+          type: string
+        output:
+          type: string
+        clients:
+          type: integer
+        held:
+          type: integer
+          description: Clients with a session over two minutes.
+        sessions:
+          type: integer
+        stuck:
+          type: integer
+          description: Listed clients that use it.
+    ClientGroup:
+      type: object
+      required: [key, id, clients, stuck]
+      properties:
+        key:
+          type: string
+        id:
+          type: integer
+          format: int64
+          description: Channel id, 0 for an ISP.
+        clients:
+          type: integer
+        stuck:
+          type: integer
+    ReopenPoint:
+      type: object
+      required: [at, reopens]
+      properties:
+        at:
+          type: string
+          format: date-time
+        reopens:
+          type: integer
+    ClientHealth:
+      type: object
+      required: [generated_at, window_hours, min_reopens, min_per_hour, watching, counts, clients, resale, devices, isps, channels, series]
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        window_hours:
+          type: integer
+        min_reopens:
+          type: integer
+        min_per_hour:
+          type: integer
+        watching:
+          type: integer
+          description: End clients that opened a live channel.
+        counts:
+          type: object
+          required: [clients, resale]
+          properties:
+            clients:
+              type: integer
+            resale:
+              type: integer
+        clients:
+          type: array
+          description: Up to 500, the most reopens for each hour watched first.
+          items:
+            $ref: '#/components/schemas/StuckClient'
+        resale:
+          type: array
+          items:
+            $ref: '#/components/schemas/StuckClient'
+        devices:
+          type: array
+          description: Last 7 days, up to 60.
+          items:
+            $ref: '#/components/schemas/DevicePlays'
+        isps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroup'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientGroup'
+        series:
+          type: array
+          description: Reopens of the clients in `clients`, in 24 equal steps.
+          items:
+            $ref: '#/components/schemas/ReopenPoint'
+    ClientFormat:
+      type: object
+      required: [device, output, sessions, reopens, held, longest_s]
+      properties:
+        device:
+          type: string
+        output:
+          type: string
+        sessions:
+          type: integer
+        reopens:
+          type: integer
+        held:
+          type: integer
+          description: Sessions over two minutes.
+        longest_s:
+          type: integer
+    ClientChannel:
+      type: object
+      required: [stream_id, name, sessions, reopens, watched_s, failing]
+      properties:
+        stream_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        sessions:
+          type: integer
+        reopens:
+          type: integer
+        watched_s:
+          type: integer
+        failing:
+          type: boolean
+          description: Dead or unstable in the window.
+    ClientSession:
+      type: object
+      required: [started_at, ended_at, seconds, back_s, why, stream_id, channel, device, output, isp, bytes_out, end_reason, first_byte_ms, others, error_code, play]
+      properties:
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        seconds:
+          type: number
+        back_s:
+          type: [number, 'null']
+          description: Seconds until the same player opened the same channel again. Under zero when it did before this session closed. Null when it did not.
+        why:
+          type: string
+          enum: [taken, server_cut, no_data, channel_error, source_pause, client_slow, group, overlap, unknown, '']
+          description: |-
+            Why it was opened again, from what was recorded at that moment. Empty when `back_s` is null.
+
+            - `taken`: the panel ended it, or another device took the connection.
+            - `server_cut`: the server cut the player by mistake (LG TVs with Chrome 132, older nodes).
+            - `no_data`: the channel sent nothing for 30 seconds.
+            - `channel_error`: the channel failed at that moment (`error_code`).
+            - `source_pause`: the source paused for longer than the media the player had (`play`).
+            - `client_slow`: the connection of the client took no data.
+            - `group`: 3 or more other clients left the same channel within 3 seconds.
+            - `overlap`: the player opened again before it closed, so its picture had stopped. The reason was not recorded.
+            - `unknown`: nothing recorded explains it.
+        stream_id:
+          type: integer
+          format: int64
+        channel:
+          type: string
+        device:
+          type: string
+        output:
+          type: string
+        isp:
+          type: string
+        bytes_out:
+          type: integer
+          format: int64
+        end_reason:
+          type: string
+        first_byte_ms:
+          type: [integer, 'null']
+        others:
+          type: integer
+          description: Other end clients that left the channel within 3 seconds.
+        error_code:
+          type: [string, 'null']
+        play:
+          description: How it went, measured by the node. Null for HLS and for sessions of older nodes.
+          oneOf:
+          - $ref: '#/components/schemas/Playback'
+          - type: 'null'
+    Playback:
+      type: object
+      required: [start_ms, wait_ms, stall_ms, skips]
+      properties:
+        start_ms:
+          type: integer
+          description: Media given to the player at once at the start. 0 when it could not be measured.
+        wait_ms:
+          type: integer
+          description: Longest time the channel had nothing new to send.
+        stall_ms:
+          type: integer
+          description: Longest time the connection took no data.
+        skips:
+          type: integer
+          description: Jumps to the newest keyframe because the viewer was too far behind.
+        keep:
+          type: integer
+          description: Empty packets sent to keep the connection alive. Absent when the session did not have it on (setting keepalive).
+    OpenSession:
+      type: object
+      required: [started_at, seconds, stream_id, channel, device, output]
+      properties:
+        started_at:
+          type: string
+          format: date-time
+        seconds:
+          type: integer
+        stream_id:
+          type: integer
+          format: int64
+        channel:
+          type: string
+        device:
+          type: string
+        output:
+          type: string
+    ClientDiagnosis:
+      allOf:
+      - $ref: '#/components/schemas/StuckClient'
+      - type: object
+        required: [window_hours, group, now, whys, formats, by_channel, history, ends]
+        properties:
+          window_hours:
+            type: integer
+          group:
+            type: string
+            enum: [clients, resale, '']
+          now:
+            type: array
+            description: Live sessions still going.
+            items:
+              $ref: '#/components/schemas/OpenSession'
+          whys:
+            type: object
+            additionalProperties:
+              type: integer
+            description: Reopens by `why`.
+          formats:
+            type: array
+            items:
+              $ref: '#/components/schemas/ClientFormat'
+          by_channel:
+            type: array
+            description: Most reopened first, up to 50.
+            items:
+              $ref: '#/components/schemas/ClientChannel'
+          history:
+            type: array
+            description: Newest first, up to 500.
+            items:
+              $ref: '#/components/schemas/ClientSession'
+          ends:
+            type: object
+            additionalProperties:
+              type: integer
+            description: Sessions by end reason.
     MachineList:
       type: object
       required:
@@ -24869,7 +25750,7 @@ components:
       properties:
         max_trials_per_day:
           type: integer
-          description: 0 means trials are not allowed.
+          description: Trials a reseller may create per day. 0 means no limit. Whether a trial exists at all is set on each package (allow_trial).
           examples:
           - 5
           format: int32
@@ -25990,6 +26871,19 @@ components:
           type: boolean
           description: Off by default, so restreamer lines go through the proxy like any line. When on, they play straight from a node that requires a proxy.
           default: false
+        keepalive:
+          type: boolean
+          description: >-
+            When an app keeps reopening a live channel in TS, send it an empty packet after each 3 seconds the channel is silent,
+            so the app does not close the connection. It is taken away from an app that stops playing or does not improve.
+            Restreamer lines and lines with 10 connections or more are left out. Default false.
+          default: false
+        auto_hls:
+          type: boolean
+          description: >-
+            Lines with live_format default: when an app keeps reopening a live channel in TS, try HLS once and keep it if it plays.
+            Restreamer lines and lines with 10 connections or more are left out. Default false.
+          default: false
       description: Settings group `streaming`. Unknown keys are rejected.
     SetupRequest:
       type: object
@@ -26107,6 +27001,84 @@ components:
       - api_token
       - zone_id
       - panel_domain
+    NodeRolloutSchedule:
+      type: object
+      properties:
+        finish_time:
+          description: The next time the panel clock (`general.timezone`) shows this hour, the last viewers are moved. Null waits until everybody has left.
+          type:
+          - string
+          - 'null'
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          examples:
+          - '04:00'
+    NodeRollout:
+      type: object
+      description: Two versions of bs-node run on the server while viewers move from the old one to the new one.
+      properties:
+        state:
+          type: string
+          enum:
+          - ready
+          - draining
+          description: "`ready`: the new version waits for the start. `draining`: new viewers go to it and the old one empties."
+        online:
+          type: boolean
+          description: The new version is connected to the panel.
+        from_version:
+          type: string
+          examples:
+          - v0.4.0
+        to_version:
+          type: string
+          examples:
+          - v0.5.0
+        viewers:
+          type: integer
+          description: Viewers when the update started.
+        viewers_new:
+          type: integer
+          format: int64
+          description: Viewers on the new version now.
+        viewers_old:
+          type: integer
+          format: int64
+          description: Viewers still on the old version.
+        channels_old:
+          type: integer
+          description: Channels the old version still runs.
+        started_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        finish_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the last viewers are moved. Null waits until everybody has left.
+        timezone:
+          type: string
+          description: The panel time zone, the clock `finish_time` follows.
+          examples:
+          - America/Sao_Paulo
+        error:
+          type: string
+          description: Why the old version could not be stopped. Empty when all is well.
+      required:
+      - state
+      - online
+      - from_version
+      - to_version
+      - viewers
+      - viewers_new
+      - viewers_old
+      - channels_old
+      - started_at
+      - finish_at
+      - timezone
+      - error
     NodeCapacity:
       type: object
       description: |-
@@ -28159,6 +29131,11 @@ components:
           examples:
           - 5
           format: int64
+        resale:
+          type: boolean
+          description: 'The line feeds another panel (restreamer, or 10 or more connections), so its sessions are not one person watching. Only in the live connections.'
+          examples:
+          - false
       required:
       - id
       - username
@@ -28801,7 +29778,7 @@ components:
             description: '`stopped` when an enabled module is not loaded (between restarts). A module without a backend part is `running` once loaded.'
           disabled_reason:
             type: string
-            description: Empty, or why it was turned off automatically (`crashed`, `timeouts`, `errors`).
+            description: 'Empty, or why it was turned off automatically (`crashed`, `timeouts`, `errors`), or because it may not run: `file_install_off` (it was installed from a file, install it from the store), `no_grant`, `grant_ended`, `store_stale`, `license_revoked`.'
           last_error:
             type: string
           settings:
@@ -28833,31 +29810,168 @@ components:
             description: Set when this would upgrade an installed module.
           problems:
             type: array
-            description: Codes that block the install (unsigned, untrusted_key, bad_signature, incompatible, downgrade, already_installed, no_backend_for_platform).
+            description: Codes that block the install (incompatible, downgrade, already_installed, no_backend_for_platform).
             items:
               type: string
           warnings:
             type: array
-            description: Codes worth a look (unsigned_developer_mode, client_routes, fail_closed).
+            description: Codes worth a look (client_routes, fail_closed).
             items:
               type: string
         required:
         - installed_version
         - problems
         - warnings
-    ModuleTrustedKey:
+    StoreVerdict:
+      type: object
+      description: Whether this panel's license may use the plugin now.
+      properties:
+        ok:
+          type: boolean
+        reason:
+          type: string
+          enum:
+          - ''
+          - no_grant
+          - grant_ended
+          - store_stale
+          - license_revoked
+          description: Empty when ok. grant_ended is 7 days after `ends_at`. store_stale is 30 days without an answer from the store (paid plugins only).
+        paid:
+          type: boolean
+        ends_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - ok
+      - reason
+      - paid
+      - ends_at
+    StorePlugin:
       type: object
       properties:
-        name:
+        id:
           type: string
-          minLength: 1
-          maxLength: 60
-        key:
+        category:
           type: string
-          description: Base64 ed25519 public key (32 bytes).
+        texts:
+          type: object
+          description: Texts by language (en, pt-BR, es). `en` is always there.
+          additionalProperties:
+            type: object
+            properties:
+              name:
+                type: string
+              short:
+                type: string
+              description:
+                type: string
+            required:
+            - name
+            - short
+            - description
+        price_type:
+          type: string
+          enum:
+          - free
+          - once
+          - monthly
+        price_cents:
+          type: integer
+        icon:
+          type:
+          - integer
+          - 'null'
+          description: Photo id for `/store/photos/{id}`.
+        photos:
+          type: array
+          items:
+            type: integer
+        version:
+          type: string
+        bitstream:
+          type: string
+          description: Panel versions this plugin works with.
+        permissions:
+          type: array
+          items:
+            type: string
+        versions:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                type: string
+              notes:
+                type: object
+                additionalProperties:
+                  type: string
+              at:
+                type: string
+                format: date-time
+              bytes:
+                type: integer
+            required:
+            - version
+            - notes
+            - at
+            - bytes
+        request:
+          type:
+          - string
+          - 'null'
+          description: State of this license's last request (pending, granted, refused).
+        installed_version:
+          type:
+          - string
+          - 'null'
+        update:
+          type: boolean
+          description: The store has a higher version than the installed one.
+        compatible:
+          type: boolean
+          description: Works with this panel's version.
+        grant:
+          $ref: '#/components/schemas/StoreVerdict'
       required:
-      - name
-      - key
+      - id
+      - category
+      - texts
+      - price_type
+      - price_cents
+      - icon
+      - photos
+      - version
+      - bitstream
+      - permissions
+      - versions
+      - request
+      - installed_version
+      - update
+      - compatible
+      - grant
+    Store:
+      type: object
+      properties:
+        state:
+          type: string
+          enum:
+          - ok
+          - no_license
+          - unreachable
+        currency:
+          type: string
+        plugins:
+          type: array
+          items:
+            $ref: '#/components/schemas/StorePlugin'
+      required:
+      - state
+      - currency
+      - plugins
     ModulesConfig:
       type: object
       properties:
@@ -28867,18 +29981,9 @@ components:
         safe_mode_env:
           type: boolean
           description: BS_MODULES_SAFE_MODE=1 is set; the panel switch cannot turn it off.
-        developer_mode:
-          type: boolean
-          description: Allows unsigned packages.
-        trusted_keys:
-          type: array
-          items:
-            $ref: '#/components/schemas/ModuleTrustedKey'
       required:
       - safe_mode
       - safe_mode_env
-      - developer_mode
-      - trusted_keys
     ModuleUI:
       type: object
       properties:
