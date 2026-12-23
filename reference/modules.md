@@ -1,6 +1,6 @@
 # Modules reference
 
-Everything a module can declare and do. For a walkthrough see [Build your first module](/guides/first-module). The machine readable contract is in `spec/modules/` (JSON Schemas and `README.md`).
+Everything a module can declare and do. Plugins are modules that come from the [plugin store](/guides/plugin-store). The store does not take plugins from other authors for now. The machine readable contract is in `spec/modules/` (JSON Schemas and `README.md`).
 
 ## Package
 
@@ -9,11 +9,11 @@ A module is one zip file:
 | Path | Needed | What |
 |---|---|---|
 | `module.json` | yes | The manifest, first in the zip. |
-| `signature` | no | Base64 ed25519 signature of the exact `module.json` bytes. |
+| `signature` | yes | Base64 ed25519 signature of the exact `module.json` bytes. |
 | `backend/<os>-<arch>/<file>` | no | The backend executable, one per platform. |
 | `ui/index.js` | no | The frontend, one ES module. |
 
-Every file other than `module.json` and `signature` must be listed in `files` with its sha256. A missing, extra or changed file stops the install. `bspack pack` writes `files` and the signature for you.
+Every file other than `module.json` and `signature` must be listed in `files` with its sha256. A missing, extra or changed file stops the install.
 
 ## Manifest fields
 
@@ -177,10 +177,8 @@ Disabling the module removes all of it at once.
 
 ## Signing
 
-- `bspack keygen` prints a public and a private key (base64 ed25519).
-- The admin adds the public key to the trusted keys on the Modules page.
-- `bspack pack -key private.key` writes `signature`. It covers `module.json`, which pins every file by hash.
-- Unsigned packages install only in developer mode. A bad signature is always refused.
+- Every package is signed by Bitstream. The panel has the public keys built in and no setting changes them.
+- `signature` covers `module.json`, which pins every file by hash. A package without our signature is refused.
 
 ## Health and safety
 

@@ -48,7 +48,7 @@ const enSidebar: DefaultTheme.Sidebar = [
       { text: 'Add a proxy', link: '/guides/proxies' },
       { text: 'Install a node or proxy from the panel', link: '/guides/install-over-ssh' },
       { text: 'Add or replace a panel proxy', link: '/guides/panel-proxies' },
-      { text: 'Build your first module', link: '/guides/first-module' },
+      { text: 'Plugin store', link: '/guides/plugin-store' },
       { text: 'Publish the docs on GitHub Pages', link: '/guides/docs-site' },
     ],
   },
@@ -100,6 +100,10 @@ const ptSidebar: DefaultTheme.Sidebar = [
       { text: 'Adicione seu primeiro canal', link: '/pt-BR/tutorials/first-channel' },
       { text: 'Seja um revendedor', link: '/pt-BR/tutorials/reseller' },
     ],
+  },
+  {
+    text: 'Guias',
+    items: [{ text: 'Loja de plugins', link: '/pt-BR/guides/plugin-store' }],
   },
   {
     text: 'Explicações',
@@ -194,6 +198,7 @@ export default withMermaid(
         link: '/es/',
         themeConfig: {
           nav: [{ text: 'Documentación (próximamente)', link: '/es/' }],
+          sidebar: [{ text: 'Guías', items: [{ text: 'Tienda de plugins', link: '/es/guides/plugin-store' }] }],
         },
       },
     },
