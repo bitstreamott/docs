@@ -8,9 +8,9 @@ Encrypted DASH sources are not supported. If a manifest has `ContentProtection` 
 
 1. Open the channel and paste the `.mpd` URL as a source.
 2. Click **Test**. For a manifest with more than one video quality, the panel lists them (resolution, bitrate, codec) and asks how to use them:
-   - **Use one quality**: pick the quality this channel plays. Leave **Best quality** to always take the highest bitrate.
-   - **One channel per quality**: the channel keeps the best quality and the panel creates one channel for each other quality, named like `Sports HD` and `Sports SD`. Save the channel first.
-   - **DASH with all qualities**: DASH players get every quality and switch on their own. TS and HLS viewers get the best one.
+   - **One quality**: pick the quality this channel plays. Leave **Best** to always take the highest bitrate.
+   - **Separate channels**: the channel keeps its quality (the best one, unless you picked another) and the panel creates one channel for each other quality you leave checked, named like `Sports HD` and `Sports SD`. Save the channel first.
+   - **All in DASH**: DASH players get every quality and switch on their own. TS and HLS viewers get the best one.
 3. Save.
 
 The node reads the manifest, picks the chosen representation and maps only that one, so the other qualities are not downloaded.
