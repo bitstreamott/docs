@@ -80,6 +80,7 @@ Filters run while a viewer waits. Modules run in id order; each one gets the pre
 | `playlist` | `get.php` | `line`, `type`, `entries[]` (`kind`, `id`, `name`, `tvg_id`, `logo`, `group`, `url`) | `{"data": {...}}` with the entries to write |
 | `player_api` | `player_api.php` | `line`, `action` (`login` or the `get_*` action), `body` | `{"data": {...}}` with the new `body` |
 | `play.authorize` | stream URLs, before a connection slot is taken | `line`, `kind`, `content_id`, `ip`, `user_agent`, `country`, `asn` | `{"allow": bool, "reason": "..."}` |
+| `stream.source` | channel sources, before the config goes to a node | `stream_id`, `name`, `kind`, `url`, `user_agent`, `headers`, `variant` | `{"data": {...}}` with the source fields changed, including `input_args` (extra FFmpeg input options) |
 
 - Playlist URLs hold `{username}` and `{password}` placeholders. Modules never see line passwords. Entries you add can use them too.
 - `play.authorize`: the first deny wins. The viewer gets 403 with your reason. Keep it short.
@@ -177,6 +178,7 @@ Slots. Labels and titles are keys of your `i18n` strings, or plain text:
 | `sdk.detailSection('stream', {id, title, component})` | A section on the channel editor. The component gets `entityId`. |
 | `sdk.tableColumn('lines', {id, header, value(row)})` | A column in the lines table. `value` returns text and may read reactive state. |
 | `sdk.formField('line', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the line form. Without `component` it is a text input. `save` runs after the line is saved. |
+| `sdk.formField('stream', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the channel form, in the Sources section. `save` runs after the channel is saved. |
 
 Disabling the module removes all of it at once.
 
