@@ -179,6 +179,26 @@ Slots. Labels and titles are keys of your `i18n` strings, or plain text:
 | `sdk.tableColumn('lines', {id, header, value(row)})` | A column in the lines table. `value` returns text and may read reactive state. |
 | `sdk.formField('line', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the line form. Without `component` it is a text input. `save` runs after the line is saved. |
 | `sdk.formField('stream', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the channel form, in the Sources section. `save` runs after the channel is saved. |
+| `sdk.sourceField({id, label, description?, options?, component?, when?(source), load?(source), save(source, value)})` | A field on each source of a channel, next to its headers. `save` runs for every source after the channel is saved. |
+
+Fields (`formField`, `sourceField`):
+
+- `options` makes a select: a list of `{value, label}`, or a function that returns a promise of one.
+- `component` shows your own HTML. It gets `modelValue` and emits `update:modelValue`. With an empty `label` only the component shows.
+- Without both, the field is a text input.
+
+In `sourceField`, `source` is `{streamId, sourceId, position, url, probe}`. `probe` is the last test made on the page. A component gets it as the prop `source`. `when` limits the field to some sources. The panel gives sources a new `sourceId` on every save, so keep your data by `streamId` and `url`: the `stream.source` filter gets the same two.
+
+```js
+sdk.sourceField({
+  id: 'profile',
+  label: 'profile',
+  options: () => sdk.api.get('profiles'),
+  when: (source) => source.url.includes('.mpd'),
+  load: (source) => sdk.api.get('source', { stream: source.streamId, url: source.url }),
+  save: (source, value) => sdk.api.put('source', { stream: source.streamId, url: source.url, value }),
+})
+```
 
 Disabling the module removes all of it at once.
 
