@@ -19,7 +19,7 @@ El pago en línea todavía no está abierto. Abre el plugin, escribe un mensaje 
 
 ## Actualizar
 
-Cuando sale una versión nueva, el plugin muestra **Actualización disponible**. Ábrelo y haz clic en **Actualizar**. Los ajustes y los datos se mantienen.
+Cuando sale una versión nueva, el plugin muestra **Actualización disponible**. Ábrelo y haz clic en **Actualizar**. La actualización empieza en el momento, sin pedir la contraseña. Los ajustes y los datos se mantienen.
 
 ## Cuándo se detiene un plugin
 

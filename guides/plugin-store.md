@@ -19,7 +19,7 @@ Online payment is not open yet. Open the plugin, write a message if you want, an
 
 ## Update
 
-When a new version is out, the plugin shows **Update available**. Open it and click **Upgrade**. Settings and data stay.
+When a new version is out, the plugin shows **Update available**. Open it and click **Upgrade**. The update starts right away, without asking for your password. Settings and data stay.
 
 ## When a plugin stops
 

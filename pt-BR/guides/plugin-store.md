@@ -19,7 +19,7 @@ O pagamento pela internet ainda não está aberto. Abra o plugin, escreva uma me
 
 ## Atualizar
 
-Quando sai uma versão nova, o plugin mostra **Atualização disponível**. Abra e clique em **Atualizar**. As configurações e os dados ficam.
+Quando sai uma versão nova, o plugin mostra **Atualização disponível**. Abra e clique em **Atualizar**. A atualização começa na hora, sem pedir a senha. As configurações e os dados ficam.
 
 ## Quando um plugin para
 
