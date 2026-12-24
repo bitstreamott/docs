@@ -11,9 +11,12 @@ Encrypted DASH sources are not supported. If a manifest has `ContentProtection` 
    - **One quality**: pick the quality this channel plays. Leave **Best** to always take the highest bitrate.
    - **Separate channels**: the channel keeps its quality (the best one, unless you picked another) and the panel creates one channel for each other quality you leave checked, named like `Sports HD` and `Sports SD`. Save the channel first.
    - **All in DASH**: DASH players get every quality and switch on their own. TS and HLS viewers get the best one.
-3. Save.
+3. When the manifest has more than one audio track, pick the **Audio**: **All** (the default) sends every track, or pick one to send only that one.
+4. Save.
 
-The node reads the manifest, picks the chosen representation and maps only that one, so the other qualities are not downloaded.
+The node reads the manifest, picks the chosen representations and maps only those, so the other qualities and audio tracks are not downloaded. If the source no longer has the chosen audio, every audio track plays.
+
+Subtitles are always off. DASH subtitles are text, and MPEG-TS has no text format that players show. The test lists the subtitles it finds, for information. A subtitle file that fails at the source does not stop the channel.
 
 With the API, the quality is the source `variant` (a representation id from the probe `qualities`):
 
@@ -21,6 +24,8 @@ With the API, the quality is the source `variant` (a representation id from the 
 curl -s -X PUT $PANEL/streams/101/sources -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '[{"url": "https://example.com/live.mpd", "variant": "1"}]'
 ```
+
+The audio works the same way: `audio_variant` with an id from the probe `audio_tracks`.
 
 Sub channels:
 
