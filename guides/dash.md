@@ -7,14 +7,15 @@ Encrypted DASH sources are not supported. If a manifest has `ContentProtection` 
 ## Add a DASH source
 
 1. Open the channel and paste the `.mpd` URL as a source.
-2. Click **Test**. For a manifest with more than one video quality, the panel lists them (resolution, bitrate, codec) and asks how to use them:
-   - **One quality**: pick the quality this channel plays. Leave **Best** to always take the highest bitrate.
-   - **Separate channels**: the channel keeps its quality (the best one, unless you picked another) and the panel creates one channel for each other quality you leave checked, named like `Sports HD` and `Sports SD`. Save the channel first.
-   - **All in DASH**: DASH players get every quality and switch on their own. TS and HLS viewers get the best one.
-3. When the manifest has more than one audio track, pick the **Audio**: **All** (the default) sends every track, or pick one to send only that one.
+2. Click **Test**. The panel shows a list for the video and one for the audio, with codec and bitrate. A channel plays one of each, the same in TS, HLS and DASH.
+   - **Video**: pick a quality. The highest one is chosen until you pick another.
+   - **Audio**: pick a track. The first one is chosen until you pick another. **Off** plays the channel without sound.
+3. Optional: click **Separate channels** to make one channel per quality. The channel keeps its quality and the panel creates one channel for each other quality you leave checked, named like `Sports HD` and `Sports SD`. Save the channel first.
 4. Save.
 
-The node reads the manifest, picks the chosen representations and maps only those, so the other qualities and audio tracks are not downloaded. If the source no longer has the chosen audio, every audio track plays.
+The node reads the manifest, picks the chosen representations and maps only those, so the other qualities and audio tracks are not downloaded. If the source no longer has the chosen audio, the first one plays.
+
+To let DASH players switch between every quality, set **DASH output** to all qualities in the channel. TS and HLS still get the chosen one.
 
 Subtitles are always off. DASH subtitles are text, and MPEG-TS has no text format that players show. The test lists the subtitles it finds, for information. A subtitle file that fails at the source does not stop the channel.
 
@@ -25,7 +26,7 @@ curl -s -X PUT $PANEL/streams/101/sources -H "Authorization: Bearer $TOKEN" -H '
   -d '[{"url": "https://example.com/live.mpd", "variant": "1"}]'
 ```
 
-The audio works the same way: `audio_variant` with an id from the probe `audio_tracks`.
+The audio works the same way: `audio_variant` with an id from the probe `audio_tracks`, or `none` for no sound.
 
 Sub channels:
 
