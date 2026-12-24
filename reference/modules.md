@@ -80,7 +80,7 @@ Filters run while a viewer waits. Modules run in id order; each one gets the pre
 | `playlist` | `get.php` | `line`, `type`, `entries[]` (`kind`, `id`, `name`, `tvg_id`, `logo`, `group`, `url`) | `{"data": {...}}` with the entries to write |
 | `player_api` | `player_api.php` | `line`, `action` (`login` or the `get_*` action), `body` | `{"data": {...}}` with the new `body` |
 | `play.authorize` | stream URLs, before a connection slot is taken | `line`, `kind`, `content_id`, `ip`, `user_agent`, `country`, `asn` | `{"allow": bool, "reason": "..."}` |
-| `stream.source` | channel sources, before the config goes to a node | `stream_id`, `name`, `kind`, `url`, `user_agent`, `headers`, `variant` | `{"data": {...}}` with the source fields changed, including `input_args` (extra FFmpeg input options) |
+| `stream.source` | channel sources, before the config goes to a node | `stream_id`, `name`, `kind`, `url`, `user_agent`, `headers`, `variant`, `audio_variant` | `{"data": {...}}` with the source fields to change, including `input_args` (extra FFmpeg input options). A field left out stays as it was |
 
 - Playlist URLs hold `{username}` and `{password}` placeholders. Modules never see line passwords. Entries you add can use them too.
 - `play.authorize`: the first deny wins. The viewer gets 403 with your reason. Keep it short.
