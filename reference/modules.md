@@ -67,6 +67,7 @@ Hooks need no permission of their own, but the review screen lists every hook so
 | `api` | Admin API call as the module's key. Path relative to `/api/v1`. |
 | `kv.get`, `kv.set`, `kv.delete`, `kv.list` | The module's own storage. |
 | `secret.get`, `secret.set`, `secret.delete` | Text up to 256 KiB, encrypted in the panel database. Use it for passwords. |
+| `cron.set`, `cron.list`, `cron.delete` | Schedules made while the module runs. See [Schedules made by the plugin](#schedules-made-by-the-plugin). |
 | `lock`, `unlock` | A named lock shared by every process of the module. |
 | `panel` | The panel timezone, its version and whether a list import is running. |
 | `catalog.*` | Keep channels, movies and series in the panel. Needs the permission `catalog:sync`. See the [module contract](https://github.com/bitstreamott/spec/blob/main/modules/README.md). |
@@ -127,6 +128,28 @@ The module answers `{status, headers, body}`. When it is not running the panel a
 ## Jobs
 
 `jobs: [{"name": "tick", "cron": "*/5 * * * *"}]`. Cron fields: minute, hour, day, month, weekday, with `*`, `a`, `a-b`, lists and `/step`. Times use the panel timezone (Settings, General). Each run takes a Redis lock (`bs:mod:job:<id>:<name>:<minute>`), so a job runs once per matching minute.
+
+### Schedules made by the plugin
+
+The jobs of the manifest are fixed. To create, change, pause or delete a schedule while the plugin runs, for example one per account, call the panel. Needs Bitstream 0.7.0.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"cron.set","params":{"name":"sync_7","cron":"0 4 * * *","data":{"account":7}}}
+```
+
+| Method | Does |
+|---|---|
+| `cron.set` | Creates the schedule, or replaces it when the name exists. `"enabled": false` pauses it. Answers `next_run_at`. |
+| `cron.list` | All schedules of the plugin, with the next run, the last run and its error. |
+| `cron.delete` | Deletes one by `name`. |
+
+At the time, the plugin gets a `job` call with the `name` and the `data` it saved. It has 60 s to answer: for longer work, answer first and go on after.
+
+- Up to 100 schedules per plugin and 64 KiB of `data` each.
+- Names use `a-z`, `0-9` and `_`, up to 32 characters, and cannot repeat a job of the manifest.
+- Schedules survive restarts and updates. Uninstalling deletes them, unless the admin keeps the data.
+- Nothing runs while the plugin is off, and missed runs are not made up later.
+- A run that fails or times out counts for the automatic shutdown after 5 failures in a row.
 
 ## Storage (KV)
 
