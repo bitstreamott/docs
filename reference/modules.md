@@ -207,6 +207,35 @@ At the time, the plugin gets a `job` call with the `name` and the `data` it save
 - Nothing runs while the plugin is off, and missed runs are not made up later.
 - A run that fails or times out counts for the automatic shutdown after 5 failures in a row.
 
+## Channels and viewers
+
+A plugin sees and restarts channels with the `api` callback. The manifest declares the permissions: `streams:read`, `streams:write` and `connections:read`.
+
+| To | Call | Permission |
+|---|---|---|
+| List the channels somebody watches | `GET /streams?watched=true` | `streams:read` |
+| List the channels nobody watches | `GET /streams?watched=false` | `streams:read` |
+| Filter by category or server, busiest first | `GET /streams?category_id=4&node_id=1&sort=-clients` | `streams:read` |
+| See one channel: `health.clients`, `health.state`, `health.uptime_s` | `GET /streams/{id}` | `streams:read` |
+| See who watches a channel | `GET /connections?content_kind=live&content_id={id}` | `connections:read` |
+| Restart one channel and wait for the answer | `POST /streams/{id}/restart` | `streams:write` |
+| Restart many channels, by id or by category | `POST /streams/restart` | `streams:write` |
+| See the restarts that wait or failed | `GET /streams/restarts` | `streams:read` |
+| Start or stop a channel | `POST /streams/{id}/start`, `POST /streams/{id}/stop` | `streams:write` |
+
+`watched`, `POST /streams/restart` and `GET /streams/restarts` need Bitstream 0.7.0. This restarts the channels of category 4 that nobody watches:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"api","params":{"method":"POST","path":"/streams/restart","body":{"category_id":4,"watched":false}}}
+```
+
+- Give `ids` (up to 1000) or `category_id`, one of them.
+- The answer comes at once, with the channels in the queue (`queued`) and the others with the reason (`skipped`). The panel restarts a few at a time.
+- Without `watched`, every channel on air of the list restarts, and its viewers see a cut.
+- `"ffmpeg_only": true` changes only the ffmpeg process, and viewers are not cut. The server needs bs-node 0.7.0.
+- With `"watched": false`, the panel checks again when the turn of the channel comes. If somebody started to watch, it does not restart.
+- A stopped channel stays stopped.
+
 ## Notices
 
 A plugin tells the admins about something with a notice. It shows in the bell of the top bar and on the Alerts page. Needs Bitstream 0.7.0.
