@@ -62,6 +62,7 @@ Commands from the control:
 | `stream_start` | `{"stream_id": N}` | Start a stream. Also used to pre-warm an on-demand stream. |
 | `stream_stop` | `{"stream_id": N}` | Stop it. |
 | `stream_restart` | `{"stream_id": N}` | Restart it. |
+| `stream_swap` | `{"stream_id": N}` | Start a second FFmpeg on the source on air and put it on air in place of the running one. Always answered by `command_result`, within about 20 s. `error` is `not_running`, `no_process`, `no_slot` or a text. |
 | `config_update` | `{"rev": N, "config": {...}}` | New config. Without `config`, the node fetches `/node/v1/config`. |
 | `session_kill` | `{"sid": "...", "reason": "..."}` | Drop one viewer. |
 | `probe` | `{"url": "...", "user_agent": "", "headers": {}, "timeout_sec": 15}` | Run ffprobe. Answered by `command_result` with the same `id`. |

@@ -27,6 +27,7 @@ const enSidebar: DefaultTheme.Sidebar = [
       { text: 'Your brand on the panel', link: '/guides/branding' },
       { text: 'Several control replicas', link: '/guides/multi-replica' },
       { text: 'Fallback sources', link: '/guides/fallback-sources' },
+      { text: 'Scheduled restarts', link: '/guides/scheduled-restarts' },
       { text: 'On-demand channels', link: '/guides/on-demand' },
       { text: 'Catch-up and adult content', link: '/guides/catch-up' },
       { text: 'DASH sources and output', link: '/guides/dash' },

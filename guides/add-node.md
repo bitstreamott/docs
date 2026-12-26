@@ -104,7 +104,7 @@ Open a channel in **Live streams**. In the **Servers** section, pick the new ser
 Several FFmpeg versions can be installed on one server. New installs come with 8.1 and the latest build.
 
 1. Open **Servers**, then the server. In **FFmpeg versions**, click **Install** next to 7.1, 6.1, 5.1 or 4.4. The server downloads the version and checks it. Running channels keep playing, and nothing restarts.
-2. Open the channel. In **Advanced**, pick the **FFmpeg version**. Only this channel uses it, and it restarts when you save. **The server's version** is the default.
+2. Open the channel. In **Advanced**, pick the **FFmpeg version**. Only this channel uses it. A running channel changes over when it restarts, or without a cut with [Change FFmpeg process](./scheduled-restarts#change-the-process-now). **The server's version** is the default.
 
 To change many channels at once, use **Tools**, **Mass edit**.
 

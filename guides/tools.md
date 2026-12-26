@@ -35,7 +35,9 @@ Only one mass delete runs at a time. The password check allows 5 tries per 15 mi
 3. For bouquets and nodes, choose **Add**, **Remove** or **Replace**. Replace makes the list exactly what you chose.
 4. Click **Apply**. The panel sends 1000 items per call and shows the progress.
 
-A change of mode or DASH output reaches a running channel at its next start. Tick **Restart running channels now** to apply it at once. Other changes, such as nodes or on-demand, reach the nodes right away.
+A change of mode, DASH output or FFmpeg version reaches a running channel at its next start. Tick **Restart running channels now** to apply it at once. Other changes, such as nodes or on-demand, reach the nodes right away.
+
+**Scheduled restart** sets the same schedule on every channel. See [Scheduled restarts](./scheduled-restarts).
 
 **Adult content** marks channels, movies or series as adult even in a non-adult category. A line that hides adult content does not see an item when its category is adult or the item is marked. **Custom SID** sets the same service id on every channel; it does not need to be unique.
 

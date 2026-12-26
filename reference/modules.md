@@ -27,6 +27,8 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `permissions` | string[] | Admin API scopes the module may use, plus `client_routes` and `catalog:sync`. |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
 | `requires.python` | string | Python version the backend needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |
+| `requires.python_packages` | object | Python libraries to install: `"requests": "2.32.3"`. See [Python libraries](#python-libraries). |
+| `uninstall.python_packages` | string[] | The same libraries, to remove on uninstall. Required when there are libraries. |
 | `ui.entry` | string | Path of the ES module in the zip. |
 | `hooks.filters` | object[] | `{name, fail_closed, timeout_ms}`. See [Filters](#filters). |
 | `hooks.events` | string[] | Event types to receive. See [Events](#events). |
@@ -88,6 +90,34 @@ With `"requires": {"python": "3.12"}` the panel prepares Python before it instal
 The review screen says which one will be used. If the download fails, nothing is installed, and an update leaves the old version running.
 
 A backend file that ends in `.py` is started with that Python. Any backend finds it in `BS_PYTHON`.
+
+### Python libraries
+
+The panel installs libraries from PyPI for a plugin. The manifest declares each one twice: to install it, and to remove it.
+
+```json
+"requires": {
+  "python": "3.12",
+  "python_packages": { "requests": "2.32.3", "certifi": "2024.8.30", "charset-normalizer": "3.4.0", "idna": "3.10", "urllib3": "2.2.3" }
+},
+"uninstall": { "python_packages": ["requests", "certifi", "charset-normalizer", "idna", "urllib3"] }
+```
+
+- Names are in lowercase with `-`, versions are exact, at most 60. When the two lists differ, the plugin is refused.
+- Only what is declared is downloaded. List the libraries that your libraries need too. If one is missing, the install stops and the error names it.
+- Only ready made packages (wheels) are used. Nothing is compiled on the server.
+- `pip install` inside the plugin downloads nothing.
+- Each plugin has its own libraries. The server and the other plugins do not see them.
+
+| When | What the admin sees |
+|---|---|
+| Before the install | The review screen lists the libraries. |
+| It worked | A message with the installed libraries. The health screen lists them too. |
+| It failed | The reason given by pip. Nothing is installed, and an update leaves the old version running. |
+| Uninstall | The libraries that will be removed, then a message when they are gone. They are removed also when the data is kept. |
+| They could not be removed | The plugin stays on the list, stopped, with the error. Uninstall it again. |
+
+If the folder is lost, the panel installs them again when the plugin starts.
 
 ## Filters
 
