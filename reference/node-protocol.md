@@ -66,6 +66,7 @@ Commands from the control:
 | `session_kill` | `{"sid": "...", "reason": "..."}` | Drop one viewer. |
 | `probe` | `{"url": "...", "user_agent": "", "headers": {}, "timeout_sec": 15}` | Run ffprobe. Answered by `command_result` with the same `id`. |
 | `processes` | none | List the ffmpeg children. Answered by `command_result` with `[{"pid", "stream_id", "cpu_pct", "rss"}]`. CPU is measured over about 0.5 s, 100 means one core, `rss` is bytes. Older nodes ignore it, and the control then shows an empty list. |
+| `ffmpeg_install` | `{"version": "7.1"}` | Ask the root helper to install one more FFmpeg version. The outcome comes in the inventory, `ffmpeg_install.job`. |
 
 Events from the node:
 

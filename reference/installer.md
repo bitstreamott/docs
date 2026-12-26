@@ -92,8 +92,9 @@ sudo ./deploy/bs-provision.sh --role license           # platform license server
 | `/opt/bitstream/data/control/geoip` | `country.mmdb` and `asn.mmdb`, the free DB-IP Lite databases (CC BY 4.0). Downloaded at install when the server is online; the panel updates them weekly. See [IP location](/guides/geoip). |
 | `/etc/systemd/system/bs-*.service` | systemd units. |
 | `/etc/sysctl.d/90-bitstream.conf` | Kernel tuning. Delete it to go back to the defaults. |
-| `/opt/bitstream/data/tune/` | Node: tuning requests from bs-node (`request.json`) and the root helper's answer (`result.json`). Owned by root, sticky. |
+| `/opt/bitstream/data/tune/` | Node: tuning requests from bs-node (`request.json`) and the root helper's answer (`result.json`), and the same for FFmpeg installs (`ffmpeg-request.json`, `ffmpeg-status.json`). Owned by root, sticky. |
 | `/etc/systemd/system/bs-node-tune.{path,service}` | Node: the root helper that applies tuning from the panel. |
+| `/etc/systemd/system/bs-node-ffmpeg.{path,service}` | Node: the root helper that installs another FFmpeg version when the panel asks. It accepts only versions of the manifest in `/opt/bitstream/lib/ffmpeg`. |
 | `/etc/postgresql/<ver>/<cluster>/conf.d/90-bitstream.conf` | PostgreSQL tuning. |
 | `/etc/redis/bitstream.conf` | Redis settings, included from `redis.conf`. |
 
@@ -134,7 +135,7 @@ sudo bash deploy/ffmpeg/build-ffmpeg.sh 4.4.5 /opt/bitstream/ffmpeg/4.4
 
 - The node unit is not enabled until it has a join token, a join token file (role `both`) or an identity from an earlier join, so it does not crash-loop on boot. On role `both`, `bs-node` starts and waits for the setup wizard to write `local.token`.
 - At the end the installer prints the panel URL and the one-time setup code from `data/control/setup.code`. Through an SSH tunnel (loopback), setup needs no code. It also reminds you to have the Global API Key of a Cloudflare account ready: the wizard cannot finish without one.
-- Other ffmpeg downloads are checked against a pinned sha256, or the release checksum list for `latest` builds. The 4.4 arm64 build has no published checksum: the installer warns and installs it unverified.
+- Other ffmpeg downloads are checked against a pinned sha256, or the release checksum list for `latest` builds. The 4.4 source has a pinned sha256 too.
 - The rclone download is not fatal. Without it the panel works, and the Backups page says that nothing is sent. Run the installer again to get it.
 - The GeoIP download is not fatal. Without internet the install goes on and the panel fetches the files later.
 - When the role changes between runs on the same host, the PostgreSQL size changes too, and PostgreSQL restarts.

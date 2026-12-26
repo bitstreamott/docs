@@ -95,6 +95,20 @@ Open a channel in **Live streams**. In the **Servers** section, pick the new ser
 | How clients are served | `delivery_mode` | `redirect` (default) sends viewers to the node with a 302. `proxy` makes the control stream through itself. A node that joins over loopback (the panel's own machine) gets `proxy` and the panel's host as its public domain. |
 | Mode | `admin_status` | `maintenance` takes no new viewers but keeps the current ones. `disabled` stops everything. |
 | Weight, Max clients | `weight`, `max_clients` | Load balancing weight (100 is normal) and a cap on viewers (0 means no cap). |
-| FFmpeg build | `ffmpeg_version` | Pin one of the builds the node reported. Empty picks the newest. |
+| FFmpeg build | `ffmpeg_version` | The build for the channels of this server. Empty picks the newest. A channel can use its own, see [FFmpeg versions](#ffmpeg-versions). |
 | Internal URL | `internal_url` | What other nodes use to relay from this one, if it is not the public domain. |
 | Allow private network sources | `allow_internal_sources` | Allow sources on private networks and UDP. Off by default. |
+
+## FFmpeg versions
+
+Several FFmpeg versions can be installed on one server. New installs come with 8.1 and the latest build.
+
+1. Open **Servers**, then the server. In **FFmpeg versions**, click **Install** next to 7.1, 6.1, 5.1 or 4.4. The server downloads the version and checks it. Running channels keep playing, and nothing restarts.
+2. Open the channel. In **Advanced**, pick the **FFmpeg version**. Only this channel uses it, and it restarts when you save. **The server's version** is the default.
+
+To change many channels at once, use **Tools**, **Mass edit**.
+
+- Version 4.4 is compiled on the server and can take 10 minutes or more. It copies video and audio, and it does not read DASH sources.
+- When a server of the channel does not have the chosen version, the channel runs there on the newest version of that server. The channel page shows a warning.
+- DASH output is packaged by the newest version of the server, whatever the channel uses.
+- Servers installed before this feature need the installer once, so the panel can install versions on them.
