@@ -26,6 +26,7 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `author`, `description`, `license` | string | Shown on the review screen. Description up to 500 characters. |
 | `permissions` | string[] | Admin API scopes the module may use, plus `client_routes` and `catalog:sync`. |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
+| `requires.python` | string | Python version the backend needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |
 | `ui.entry` | string | Path of the ES module in the zip. |
 | `hooks.filters` | object[] | `{name, fail_closed, timeout_ms}`. See [Filters](#filters). |
 | `hooks.events` | string[] | Event types to receive. See [Events](#events). |
@@ -48,7 +49,7 @@ Hooks need no permission of their own, but the review screen lists every hook so
 
 ## Backend process
 
-- Started by bs-control when the module is enabled. Working folder: `<modules dir>/<id>/<version>`. Clean environment: `PATH`, `HOME`, `BS_MODULE_ID`. No database or Redis password.
+- Started by bs-control when the module is enabled. Working folder: `<modules dir>/<id>/<version>`. Clean environment: `PATH`, `HOME`, `BS_MODULE_ID`, `BS_DATA_DIR`, and `BS_PYTHON` when the manifest asks for Python. No database or Redis password.
 - JSON-RPC 2.0 on stdin and stdout, one JSON object per line, up to 16 MiB. stderr goes to the module log.
 - Settings changes restart the process. Stopping closes stdin, then kills the process after 5 s.
 - Methods and payloads: `spec/modules/README.md`.
@@ -70,6 +71,21 @@ Hooks need no permission of their own, but the review screen lists every hook so
 | `panel` | The panel timezone, its version and whether a list import is running. |
 | `catalog.*` | Keep channels, movies and series in the panel. Needs the permission `catalog:sync`. See the [module contract](https://github.com/bitstreamott/spec/blob/main/modules/README.md). |
 | `log` (notification) | A line in the module log. |
+
+### Files
+
+`BS_DATA_DIR` is `<modules dir>/<id>/data`. The module can write files there and run programs from there. An update keeps the folder. Uninstalling deletes it, unless you keep the data. It is not in the panel backup, and each panel machine has its own.
+
+### Python
+
+With `"requires": {"python": "3.12"}` the panel prepares Python before it installs the plugin:
+
+1. It uses `/usr/bin/python3.12` or `/usr/local/bin/python3.12` when the server has it with its whole standard library, `venv` included.
+2. If not, it downloads a build of [python-build-standalone](https://github.com/astral-sh/python-build-standalone) from GitHub (about 30 MB), checks its sha256 and keeps it in `<modules dir>/.python`. The Python of the server is not changed, and other plugins share the download.
+
+The review screen says which one will be used. If the download fails, nothing is installed, and an update leaves the old version running.
+
+A backend file that ends in `.py` is started with that Python. Any backend finds it in `BS_PYTHON`.
 
 ## Filters
 
