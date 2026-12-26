@@ -84,7 +84,7 @@ Filters need no permission of their own, and most events need the read permissio
 
 With `"requires": {"python": "3.12"}` the panel prepares Python before it installs the plugin:
 
-1. It uses `/usr/bin/python3.12` or `/usr/local/bin/python3.12` when the server has it with its whole standard library, `venv` included.
+1. It uses `/usr/bin/python3.12` or `/usr/local/bin/python3.12` when the server has it with its whole standard library, `venv` included. The installer puts the `python3` of the system there, with pip and venv.
 2. If not, it downloads a build of [python-build-standalone](https://github.com/astral-sh/python-build-standalone) from GitHub (about 30 MB), checks its sha256 and keeps it in `<modules dir>/.python`. The Python of the server is not changed, and other plugins share the download.
 
 The review screen says which one will be used. If the download fails, nothing is installed, and an update leaves the old version running.
