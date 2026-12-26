@@ -190,12 +190,29 @@ Slots. Labels and titles are keys of your `i18n` strings, or plain text:
 | Call | Shows |
 |---|---|
 | `sdk.page({id, label, component, icon?})` | Menu item and page at `/ext/<id>` (`id: 'index'`) or `/ext/<id>-<page id>`. |
+| `sdk.menu({label, description?, icon?, layout?})` | Puts all your pages under one menu item, with their own menu inside. See [Menu inside the plugin](#menu-inside-the-plugin). Needs Bitstream 0.7.0. |
 | `sdk.dashboardWidget({id, title, component})` | A card on the admin dashboard. |
 | `sdk.detailSection('stream', {id, title, component})` | A section on the channel editor. The component gets `entityId`. |
 | `sdk.tableColumn('lines', {id, header, value(row)})` | A column in the lines table. `value` returns text and may read reactive state. |
 | `sdk.formField('line', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the line form. Without `component` it is a text input. `save` runs after the line is saved. |
 | `sdk.formField('stream', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the channel form, in the Sources section. `save` runs after the channel is saved. |
 | `sdk.sourceField({id, label, description?, options?, component?, when?(source), load?(source), save(source, value)})` | A field on each source of a channel, next to its headers. `save` runs for every source after the channel is saved. |
+
+### Menu inside the plugin
+
+Without `sdk.menu`, each page is a separate item in the side menu of the panel. With it, the plugin has one item, and its pages show in a menu inside the plugin:
+
+```js
+sdk.menu({ label: 'nav', description: 'about', layout: 'side' })
+sdk.page({ id: 'index', label: 'overview', component: Overview })
+sdk.page({ id: 'accounts', label: 'accounts', component: Accounts })
+```
+
+- `layout: 'side'` (default) puts the menu on the left, like the Settings page. `layout: 'top'` puts it in a row above the page. On phones both are a row that scrolls sideways.
+- The items follow the order of the `sdk.page` calls. The menu item of the plugin opens the first one.
+- Each page keeps its own address.
+- The panel shows `label` and `description` as the title above the pages, so do not repeat the plugin name in them.
+- An older panel has no `sdk.menu`. Call it as `sdk.menu?.(...)` to keep the plugin working there: the pages become separate items.
 
 Fields (`formField`, `sourceField`):
 
