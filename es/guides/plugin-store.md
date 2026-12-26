@@ -13,6 +13,8 @@ El plugin aparece en la pestaña **Instalados**. Allí lo activas, lo apagas, ca
 
 La tienda necesita una clave de licencia. La clave gratis sirve. Si la página la pide, escríbela en **Licencia**.
 
+La tienda se abre poco a poco, por licencia. Mientras la tuya espera, la página muestra **Disponible pronto**. Quien ya tiene un plugin tiene la tienda abierta.
+
 ## Plugins de pago
 
 El pago en línea todavía no está abierto. Abre el plugin, escribe un mensaje si quieres y haz clic en **Pedir este plugin**. Cuando se acepte, aparece el botón **Instalar**. Si no aparece, haz clic en **Revisar mis plugins otra vez**.

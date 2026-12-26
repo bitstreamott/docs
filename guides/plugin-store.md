@@ -13,6 +13,8 @@ The plugin shows up in the **Installed** tab, where you turn it on or off, chang
 
 The store needs a license key. The free key works. If the page asks for one, enter it in **License**.
 
+The store opens to each license step by step. While yours waits, the page shows **Available soon**. Licenses that already have a plugin have the store open.
+
 ## Paid plugins
 
 Online payment is not open yet. Open the plugin, write a message if you want, and click **Ask for this plugin**. When the request is accepted, the **Install** button appears. If it does not, click **Check my plugins again**.

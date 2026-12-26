@@ -13,6 +13,8 @@ O plugin aparece na aba **Instalados**. Lá você liga, desliga, muda as configu
 
 A loja precisa de uma chave de licença. A chave grátis serve. Se a página pedir uma, digite em **Licença**.
 
+A loja é liberada aos poucos, por licença. Enquanto a sua aguarda, a página mostra **Disponível em breve**. Quem já tem um plugin tem a loja aberta.
+
 ## Plugins pagos
 
 O pagamento pela internet ainda não está aberto. Abra o plugin, escreva uma mensagem se quiser e clique em **Pedir este plugin**. Quando o pedido for aceito, o botão **Instalar** aparece. Se não aparecer, clique em **Conferir meus plugins de novo**.
