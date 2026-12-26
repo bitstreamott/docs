@@ -128,7 +128,7 @@ sudo bs-access code
 ```
 
 ::: tip Keep a backup away from the server
-`/opt/bitstream/data/control/master.key` encrypts line passwords, API secrets and backups. Each backup carries it, locked with your license key, so a new server can open the file. Make a backup and keep it [away from this server](/guides/backups#send-backups-to-another-place).
+`/opt/bitstream/data/control/master.key` encrypts line passwords and API secrets. Each backup carries it, so a new server can open the file. Make a backup and keep it [away from this server](/guides/backups#send-backups-to-another-place).
 :::
 
 ## Next

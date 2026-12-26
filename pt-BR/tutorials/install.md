@@ -128,7 +128,7 @@ sudo bs-access code
 ```
 
 ::: tip Guarde um backup fora do servidor
-O arquivo `/opt/bitstream/data/control/master.key` criptografa as senhas das linhas, os segredos de API e os backups. Cada backup leva essa chave dentro dele, protegida pela sua chave de licença, e assim um servidor novo consegue abrir. Faça um backup e guarde [fora deste servidor](/pt-BR/guides/backups).
+O arquivo `/opt/bitstream/data/control/master.key` criptografa as senhas das linhas, e os segredos de API. Cada backup leva essa chave dentro dele, e assim um servidor novo consegue abrir. Faça um backup e guarde [fora deste servidor](/pt-BR/guides/backups).
 :::
 
 ## Próximo passo

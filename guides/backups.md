@@ -1,14 +1,16 @@
 # Back up and restore
 
-A backup is a full copy of the database: settings, users, lines, the catalog and, if you want, the connection history. It is encrypted.
+A backup is a full copy of the database: settings, users, lines, the catalog and, if you want, the connection history.
 
 ## What opens a backup
 
-The panel seals each backup with its master key and puts that key inside the file, locked with the license key of the panel. You have nothing else to keep.
+Nothing but the file. There is no password, and no key to keep.
 
-- A panel with the same license opens the file by itself.
-- A panel with another license asks for the license key of the panel that made it.
-- The service that stores the file cannot read it. Whoever has both the file and the license key can, so do not share the license key.
+Any panel opens and restores the file.
+
+::: danger Keep the files in a safe place
+Whoever has a backup file can read everything in it: users, lines, passwords and API tokens. Downloading one needs a signed in user, not an API key.
+:::
 
 ::: warning Backups made before version 0.7.0
 They do not carry their key. To restore one on another server you need `/opt/bitstream/data/control/master.key` of the old server. Make a new backup after you update.
@@ -76,7 +78,7 @@ The panel then writes a small file there, reads it back and deletes it. **Test**
 - If you change the server, account, bucket or folder of a place, the files in the old one stay, and the panel no longer deletes them.
 - Addresses on a private network are refused, as in the other parts of the panel. To use a storage server on your own network, set `BS_FETCH_ALLOW_PRIVATE=1` in `control.env` and restart the panel. This also applies to EPG, playlist and AI addresses.
 
-The files are encrypted, so the service that stores them cannot read them. See [What opens a backup](#what-opens-a-backup).
+The service that stores the files can read them. Use an account that only you can open.
 
 ### Connect Google Drive, OneDrive or Dropbox
 
@@ -121,7 +123,7 @@ The restore runs in a single transaction. If it fails, the database stays as it 
 |---|---|
 | `400 invalid_password` | Wrong password. |
 | `400 totp_invalid` | Wrong or missing 2FA code. |
-| `409 backup_not_local` | The file was uploaded with another master key. |
+| `409 backup_not_local` | The file is damaged, or a version before 0.7.0 kept it from another panel. Upload it again. |
 | `409 master_key_fixed` | A backup of another server, and this panel reads its key from `BS_MASTER_KEY`. |
 | `429 rate_limited` | More than 5 password tries in 15 minutes. |
 | `403 api_key_not_allowed` | You used an API key. Sign in instead. |
@@ -134,12 +136,12 @@ You can upload a `.bsb` file of this panel or of another server, then restore it
 curl -s -X POST $PANEL/backups/upload   -H "Authorization: Bearer $TOKEN"   -F file=@bitstream-backup.bsb | jq '{id}'
 ```
 
-For a backup of a panel with another license, add `-F license_key=BSL-...`. Without it the answer is `409 backup_other_license`.
+For a backup of another server made before version 0.7.0, add `-F master_key=` with its `master.key` in base64 or hex.
 
 ## Move to a new server
 
 1. Install Bitstream on the new server and finish the setup wizard.
-2. In **Backups**, click **Upload backup** and pick the file. If the new panel has another license, type the license key of the old one.
+2. In **Backups**, click **Upload backup** and pick the file.
 3. Click **Restore**. The data and the keys of the old panel take the place of the new ones, and the panel starts again.
 4. Sign in with a user of the old panel.
 

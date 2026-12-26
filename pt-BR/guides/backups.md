@@ -1,16 +1,16 @@
 # Backup e restauração
 
-Um backup é uma cópia completa do banco do painel: configurações, usuários, clientes, catálogo e, se você quiser, o histórico de conexões. Ele é criptografado.
+Um backup é uma cópia completa do banco do painel: configurações, usuários, clientes, catálogo e, se você quiser, o histórico de conexões.
 
 Os comandos da API estão na [página em inglês](/guides/backups).
 
 ## O que abre um backup
 
-O painel tranca cada backup com a chave mestra dele e põe essa chave dentro do arquivo, protegida pela chave de licença do painel. Você não precisa guardar mais nada.
+Só o arquivo. Não há senha nem chave para guardar. Qualquer painel abre e restaura.
 
-- Um painel com a mesma licença abre o arquivo sozinho.
-- Um painel com outra licença pede a chave de licença do painel que fez o backup.
-- O serviço que guarda o arquivo não consegue ler. Quem tiver o arquivo e a chave de licença consegue, então não divulgue a licença.
+::: danger Guarde os arquivos em um lugar seguro
+Quem tiver um arquivo de backup lê tudo o que está nele: usuários, clientes, senhas e tokens de API.
+:::
 
 ::: warning Backups feitos antes da versão 0.7.0
 Eles não levam a chave. Para restaurar um deles em outro servidor, você precisa do `/opt/bitstream/data/control/master.key` do servidor antigo. Faça um backup novo depois de atualizar.
@@ -46,7 +46,7 @@ O painel então grava um arquivo pequeno lá, lê de volta e apaga. O botão **T
 - Se você mudar o servidor, a conta, o bucket ou a pasta de um lugar, os arquivos do lugar antigo ficam lá e o painel não os apaga mais.
 - Endereços de rede privada são recusados, como no resto do painel. Para usar um servidor da sua própria rede, coloque `BS_FETCH_ALLOW_PRIVATE=1` no `control.env` e reinicie o painel. Isso vale também para endereços de EPG, listas e IA.
 
-Os arquivos vão criptografados, então o serviço que guarda não consegue ler.
+O serviço que guarda os arquivos consegue ler. Use uma conta que só você acessa.
 
 ### Conectar Google Drive, OneDrive ou Dropbox
 
@@ -74,4 +74,4 @@ Ela substitui o banco inteiro. Todos saem do painel e os servidores sincronizam 
 1. Se o arquivo está em outro lugar, baixe o `.bsb` de lá. Em **Backups**, clique em **Enviar backup** e escolha o arquivo.
 2. Clique em **Restaurar**, digite `RESTORE` e a sua senha.
 
-Em um servidor novo funciona igual: instale o Bitstream, termine o assistente, envie o arquivo e restaure. Se a licença for outra, o painel pede a chave de licença do painel antigo. Ele traz os dados e as chaves do painel antigo e reinicia. Depois, entre com um usuário do painel antigo.
+Em um servidor novo funciona igual: instale o Bitstream, termine o assistente, envie o arquivo e restaure. A restauração traz os dados e as chaves do painel antigo e o painel reinicia. Depois, entre com um usuário do painel antigo.

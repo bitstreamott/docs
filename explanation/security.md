@@ -75,11 +75,10 @@ Line passwords are a special case. The Xtream protocol puts them in every playli
 
 ## Secrets at rest
 
-- A 32 byte master key (`master.key`, mode 0600) encrypts line passwords, third party tokens (Cloudflare, AI providers), certificate keys and backups.
+- A 32 byte master key (`master.key`, mode 0600) encrypts line passwords, third party tokens (Cloudflare, AI providers), and certificate keys.
 - Third party tokens are never returned by the API, only a "set" flag or the last few characters.
-- Backups are encrypted in chunks, so a backup cannot be cut or reordered without the restore noticing.
-- Uploading and restoring a backup need a sign-in token. A restore asks for your password again, plus a 2FA or recovery code when 2FA is on (5 tries per 15 minutes).
-- A backup made by another installation can be uploaded, but not restored (`409` `backup_not_local`).
+- A backup file carries its own key, so it opens on any panel with no password. Whoever has the file can read everything in it. Keep it in a safe place.
+- Downloading, uploading and restoring a backup need a sign-in token. A restore asks for your password again, plus a 2FA or recovery code when 2FA is on (5 tries per 15 minutes).
 
 ## The services themselves
 

@@ -1,16 +1,16 @@
 # Copias de seguridad y restauración
 
-Una copia es una copia completa de la base del panel: configuración, usuarios, clientes, catálogo y, si quieres, el historial de conexiones. Está cifrada.
+Una copia es una copia completa de la base del panel: configuración, usuarios, clientes, catálogo y, si quieres, el historial de conexiones.
 
 Los comandos de la API están en la [página en inglés](/guides/backups).
 
 ## Qué abre una copia
 
-El panel cierra cada copia con su clave maestra y pone esa clave dentro del archivo, protegida con la clave de licencia del panel. No tienes que guardar nada más.
+Solo el archivo. No hay contraseña ni clave que guardar. Cualquier panel lo abre y lo restaura.
 
-- Un panel con la misma licencia abre el archivo solo.
-- Un panel con otra licencia pide la clave de licencia del panel que hizo la copia.
-- El servicio que guarda el archivo no puede leerlo. Quien tenga el archivo y la clave de licencia sí puede, así que no compartas la licencia.
+::: danger Guarda los archivos en un lugar seguro
+Quien tenga un archivo de copia puede leer todo lo que contiene: usuarios, clientes, contraseñas y tokens de API.
+:::
 
 ::: warning Copias hechas antes de la versión 0.7.0
 No llevan su clave. Para restaurar una en otro servidor necesitas el `/opt/bitstream/data/control/master.key` del servidor anterior. Haz una copia nueva después de actualizar.
@@ -46,7 +46,7 @@ El panel escribe entonces un archivo pequeño allí, lo lee y lo borra. El botó
 - Si cambias el servidor, la cuenta, el bucket o la carpeta de un lugar, los archivos del lugar anterior se quedan y el panel ya no los borra.
 - Las direcciones de una red privada se rechazan, como en el resto del panel. Para usar un servidor de tu propia red, pon `BS_FETCH_ALLOW_PRIVATE=1` en `control.env` y reinicia el panel. Esto vale también para las direcciones de EPG, listas e IA.
 
-Los archivos se envían cifrados, así que el servicio que los guarda no puede leerlos.
+El servicio que guarda los archivos puede leerlos. Usa una cuenta a la que solo tú accedes.
 
 ### Conectar Google Drive, OneDrive o Dropbox
 
@@ -74,4 +74,4 @@ Reemplaza la base completa. Todos salen del panel y los servidores se sincroniza
 1. Si el archivo está en otro lugar, descarga el `.bsb` de allí. En **Copias de seguridad**, haz clic en **Subir respaldo** y elige el archivo.
 2. Haz clic en **Restaurar**, escribe `RESTORE` y tu contraseña.
 
-En un servidor nuevo funciona igual: instala Bitstream, termina el asistente, sube el archivo y restaura. Si la licencia es otra, el panel pide la clave de licencia del panel anterior. Trae los datos y las claves del panel anterior y se reinicia. Después, entra con un usuario del panel anterior.
+En un servidor nuevo funciona igual: instala Bitstream, termina el asistente, sube el archivo y restaura. La restauración trae los datos y las claves del panel anterior y el panel se reinicia. Después, entra con un usuario del panel anterior.
