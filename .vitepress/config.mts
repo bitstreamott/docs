@@ -36,6 +36,7 @@ const enSidebar: DefaultTheme.Sidebar = [
       { text: 'How movies reach players', link: '/guides/vod-sources' },
       { text: 'Categories, bouquets and plans', link: '/guides/bouquets-plans' },
       { text: 'EPG sources and mapping', link: '/guides/epg' },
+      { text: 'Update the panel', link: '/guides/update' },
       { text: 'Backups and restore', link: '/guides/backups' },
       { text: 'Admin tools (mass delete, mass edit, order)', link: '/guides/tools' },
       { text: 'API keys and request signing', link: '/guides/api-keys' },
@@ -103,7 +104,7 @@ const ptSidebar: DefaultTheme.Sidebar = [
   },
   {
     text: 'Guias',
-    items: [{ text: 'Loja de plugins', link: '/pt-BR/guides/plugin-store' }],
+    items: [{ text: 'Atualizar o painel', link: '/pt-BR/guides/update' }, { text: 'Loja de plugins', link: '/pt-BR/guides/plugin-store' }],
   },
   {
     text: 'Explicações',
@@ -198,7 +199,7 @@ export default withMermaid(
         link: '/es/',
         themeConfig: {
           nav: [{ text: 'Documentación (próximamente)', link: '/es/' }],
-          sidebar: [{ text: 'Guías', items: [{ text: 'Tienda de plugins', link: '/es/guides/plugin-store' }] }],
+          sidebar: [{ text: 'Guías', items: [{ text: 'Actualizar el panel', link: '/es/guides/update' }, { text: 'Tienda de plugins', link: '/es/guides/plugin-store' }] }],
         },
       },
     },
