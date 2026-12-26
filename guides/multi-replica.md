@@ -4,7 +4,7 @@
 
 ## What makes it safe
 
-- **No local state required.** The master key comes from `BS_MASTER_KEY` (or a mounted file). The node CA and certificates live encrypted in the database. The data dir only holds caches and local backup files (mount a shared volume, or copy backups off site, if you keep backups on disk).
+- **No local state required.** The master key comes from `BS_MASTER_KEY` (or a mounted file). The node CA and certificates live encrypted in the database. The data dir only holds caches and local backup files (mount a shared volume, or [send backups to another place](/guides/backups#send-backups-to-another-place), if you keep backups on disk).
 - **Migrations run once.** The first replica takes a Postgres advisory lock and migrates; the others wait and find nothing to do.
 - **Scheduled jobs run once.** Backups, the license check-in, EPG refresh, TMDB matching and certificate renewal run on one replica, chosen with a Redis lock (`bs:leader:{job}`). If it dies, another takes over in 30 seconds. Logs, GeoIP and module jobs keep their own per-run locks.
 - **Node commands reach the right replica.** A node keeps one channel to one replica. That replica records itself in `bs:node:{id}:owner`. An action on another replica (restart a stream, probe, kill a viewer) is sent over Redis to the owner, which delivers it and sends the answer back. Every replica shows the node online.

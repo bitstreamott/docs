@@ -103,7 +103,10 @@ const ptSidebar: DefaultTheme.Sidebar = [
   },
   {
     text: 'Guias',
-    items: [{ text: 'Loja de plugins', link: '/pt-BR/guides/plugin-store' }],
+    items: [
+      { text: 'Backup e restauração', link: '/pt-BR/guides/backups' },
+      { text: 'Loja de plugins', link: '/pt-BR/guides/plugin-store' },
+    ],
   },
   {
     text: 'Explicações',
@@ -198,7 +201,7 @@ export default withMermaid(
         link: '/es/',
         themeConfig: {
           nav: [{ text: 'Documentación (próximamente)', link: '/es/' }],
-          sidebar: [{ text: 'Guías', items: [{ text: 'Tienda de plugins', link: '/es/guides/plugin-store' }] }],
+          sidebar: [{ text: 'Guías', items: [{ text: 'Copias de seguridad', link: '/es/guides/backups' }, { text: 'Tienda de plugins', link: '/es/guides/plugin-store' }] }],
         },
       },
     },

@@ -80,7 +80,7 @@ sudo ./deploy/bs-provision.sh --role license           # platform license server
 
 | Path | Contents |
 |---|---|
-| `/opt/bitstream/bin` | The binaries. |
+| `/opt/bitstream/bin` | The binaries. On the panel server also `rclone`, a pinned version checked against its sha256, which sends backups to [other places](/guides/backups#send-backups-to-another-place). |
 | `/opt/bitstream/etc` | `control.env` (`root:root`, 0600: it holds database and Redis passwords; systemd reads it as root), `node.env` (`root:bs-node`) and `license.env` (`root:bs-license`), mode 0640. `.install-secrets` (0600, root) keeps the database and Redis passwords for the next run. |
 | `/opt/bitstream/data/{control,node,license}` | Data of each service, mode 0700, owned by that service's user. |
 | `/opt/bitstream/data/join` | Role `both` only. Mode 2770, `bs-control:bs-node`. Holds `local.token`, the one-time join token the setup wizard writes for the local node. |
@@ -135,6 +135,7 @@ sudo bash deploy/ffmpeg/build-ffmpeg.sh 4.4.5 /opt/bitstream/ffmpeg/4.4
 - The node unit is not enabled until it has a join token, a join token file (role `both`) or an identity from an earlier join, so it does not crash-loop on boot. On role `both`, `bs-node` starts and waits for the setup wizard to write `local.token`.
 - At the end the installer prints the panel URL and the one-time setup code from `data/control/setup.code`. Through an SSH tunnel (loopback), setup needs no code. It also reminds you to have the Global API Key of a Cloudflare account ready: the wizard cannot finish without one.
 - Other ffmpeg downloads are checked against a pinned sha256, or the release checksum list for `latest` builds. The 4.4 arm64 build has no published checksum: the installer warns and installs it unverified.
+- The rclone download is not fatal. Without it the panel works, and the Backups page says that nothing is sent. Run the installer again to get it.
 - The GeoIP download is not fatal. Without internet the install goes on and the panel fetches the files later.
 - When the role changes between runs on the same host, the PostgreSQL size changes too, and PostgreSQL restarts.
 
