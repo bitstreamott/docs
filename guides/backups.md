@@ -1,13 +1,17 @@
 # Back up and restore
 
-A backup is a full copy of the database: settings, users, lines, the catalog and, if you want, the connection history. It is encrypted with your instance master key.
+A backup is a full copy of the database: settings, users, lines, the catalog and, if you want, the connection history. It is encrypted.
 
-## Keep the master key safe
+## What opens a backup
 
-Backups are encrypted with `/opt/bitstream/data/control/master.key`. Without that key, nobody can read a backup, and that includes you.
+The panel seals each backup with its master key and puts that key inside the file, locked with the license key of the panel. You have nothing else to keep.
 
-::: danger Copy the master key off the server
-Store `master.key` somewhere other than the server, for example in your password manager. It is a binary file of 32 bytes: `sudo base64 /opt/bitstream/data/control/master.key` prints it as text. If the server dies and you only have the backups, you need it to restore.
+- A panel with the same license opens the file by itself.
+- A panel with another license asks for the license key of the panel that made it.
+- The service that stores the file cannot read it. Whoever has both the file and the license key can, so do not share the license key.
+
+::: warning Backups made before version 0.7.0
+They do not carry their key. To restore one on another server you need `/opt/bitstream/data/control/master.key` of the old server. Make a new backup after you update.
 :::
 
 ## Make a backup now
@@ -72,9 +76,7 @@ The panel then writes a small file there, reads it back and deletes it. **Test**
 - If you change the server, account, bucket or folder of a place, the files in the old one stay, and the panel no longer deletes them.
 - Addresses on a private network are refused, as in the other parts of the panel. To use a storage server on your own network, set `BS_FETCH_ALLOW_PRIVATE=1` in `control.env` and restart the panel. This also applies to EPG, playlist and AI addresses.
 
-::: danger The files are useless without the master key
-Files are sent encrypted with this panel's `master.key`. The service that stores them cannot read them, and neither can you without the key. The panel never sends the key. Keep a copy of it away from the server, and not in the same place as the backups.
-:::
+The files are encrypted, so the service that stores them cannot read them. See [What opens a backup](#what-opens-a-backup).
 
 ### Connect Google Drive, OneDrive or Dropbox
 
@@ -99,7 +101,7 @@ Click **Check the server**. The panel shows the fingerprint of the server key. C
 2. In **Backups**, click **Upload backup** and pick the file.
 3. Click **Restore**.
 
-On a new server, first put the old `master.key` in place, as explained [below](#upload-a-backup-file).
+This also works on a new server. See [Move to a new server](#move-to-a-new-server).
 
 ## Restore
 
@@ -120,21 +122,27 @@ The restore runs in a single transaction. If it fails, the database stays as it 
 | `400 invalid_password` | Wrong password. |
 | `400 totp_invalid` | Wrong or missing 2FA code. |
 | `409 backup_not_local` | The file was uploaded with another master key. |
+| `409 master_key_fixed` | A backup of another server, and this panel reads its key from `BS_MASTER_KEY`. |
 | `429 rate_limited` | More than 5 password tries in 15 minutes. |
 | `403 api_key_not_allowed` | You used an API key. Sign in instead. |
 
 ## Upload a backup file
 
-You can upload a `.bsb` file you downloaded from this panel, then restore it. Upload also needs a signed in user:
+You can upload a `.bsb` file of this panel or of another server, then restore it. Upload also needs a signed in user:
 
 ```bash
 curl -s -X POST $PANEL/backups/upload   -H "Authorization: Bearer $TOKEN"   -F file=@bitstream-backup.bsb | jq '{id}'
 ```
 
-::: danger Only backups from this installation can be restored
-A backup is sealed with the master key of the panel that made it. If you upload a file with another `master_key` (32 bytes in base64 or hex), the panel keeps it so you can download it again, but restore refuses it with `409 backup_not_local`. This stops anyone with a foreign key from pushing their own data into your panel.
-:::
+For a backup of a panel with another license, add `-F license_key=BSL-...`. Without it the answer is `409 backup_other_license`.
 
-To move a panel to a new server, the new control must run with the old `master.key`, so copy that file to `/opt/bitstream/data/control/master.key` on the new server first. The panel seals its own stored secrets with that key, so the key has to be in place before the new control stores anything. The full move procedure is not tested end to end yet.
+## Move to a new server
+
+1. Install Bitstream on the new server and finish the setup wizard.
+2. In **Backups**, click **Upload backup** and pick the file. If the new panel has another license, type the license key of the old one.
+3. Click **Restore**. The data and the keys of the old panel take the place of the new ones, and the panel starts again.
+4. Sign in with a user of the old panel.
+
+The key that was on the new server stays beside the new one as `master.key.old`. When the panel reads its key from `BS_MASTER_KEY`, set that variable to the key of the old panel first.
 
 The backup and restore steps need `pg_dump`, `pg_restore` and `psql` on the control server. The installer puts them there with PostgreSQL.

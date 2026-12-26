@@ -127,8 +127,8 @@ Para ver de novo o endereço do painel, com o código de acesso:
 sudo bs-access code
 ```
 
-::: danger Faça backup da chave mestra
-O arquivo `/opt/bitstream/data/control/master.key` criptografa as senhas das linhas, os segredos de API e os backups. Se você perder esse arquivo, seus backups não podem ser restaurados. Copie para um lugar seguro agora.
+::: tip Guarde um backup fora do servidor
+O arquivo `/opt/bitstream/data/control/master.key` criptografa as senhas das linhas, os segredos de API e os backups. Cada backup leva essa chave dentro dele, protegida pela sua chave de licença, e assim um servidor novo consegue abrir. Faça um backup e guarde [fora deste servidor](/pt-BR/guides/backups).
 :::
 
 ## Próximo passo

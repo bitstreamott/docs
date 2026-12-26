@@ -127,8 +127,8 @@ To see the panel address again, with its access code:
 sudo bs-access code
 ```
 
-::: danger Back up the master key
-`/opt/bitstream/data/control/master.key` encrypts line passwords, API secrets and backups. If you lose it, your backups cannot be restored. Copy it somewhere safe now.
+::: tip Keep a backup away from the server
+`/opt/bitstream/data/control/master.key` encrypts line passwords, API secrets and backups. Each backup carries it, locked with your license key, so a new server can open the file. Make a backup and keep it [away from this server](/guides/backups#send-backups-to-another-place).
 :::
 
 ## Next

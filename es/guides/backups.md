@@ -1,15 +1,19 @@
 # Copias de seguridad y restauración
 
-Una copia es una copia completa de la base del panel: configuración, usuarios, clientes, catálogo y, si quieres, el historial de conexiones. Se cifra con la clave maestra del panel.
+Una copia es una copia completa de la base del panel: configuración, usuarios, clientes, catálogo y, si quieres, el historial de conexiones. Está cifrada.
 
 Los comandos de la API están en la [página en inglés](/guides/backups).
 
-## Guarda la clave maestra
+## Qué abre una copia
 
-Las copias se cifran con `/opt/bitstream/data/control/master.key`. Sin esa clave nadie puede leer una copia, tampoco tú.
+El panel cierra cada copia con su clave maestra y pone esa clave dentro del archivo, protegida con la clave de licencia del panel. No tienes que guardar nada más.
 
-::: danger Copia la clave fuera del servidor
-Guarda `master.key` en otro lugar, por ejemplo en tu gestor de contraseñas. Es un archivo binario de 32 bytes: `sudo base64 /opt/bitstream/data/control/master.key` la muestra como texto. Si pierdes el servidor y solo tienes las copias, la necesitas para restaurar.
+- Un panel con la misma licencia abre el archivo solo.
+- Un panel con otra licencia pide la clave de licencia del panel que hizo la copia.
+- El servicio que guarda el archivo no puede leerlo. Quien tenga el archivo y la clave de licencia sí puede, así que no compartas la licencia.
+
+::: warning Copias hechas antes de la versión 0.7.0
+No llevan su clave. Para restaurar una en otro servidor necesitas el `/opt/bitstream/data/control/master.key` del servidor anterior. Haz una copia nueva después de actualizar.
 :::
 
 ## Copias automáticas
@@ -42,9 +46,7 @@ El panel escribe entonces un archivo pequeño allí, lo lee y lo borra. El botó
 - Si cambias el servidor, la cuenta, el bucket o la carpeta de un lugar, los archivos del lugar anterior se quedan y el panel ya no los borra.
 - Las direcciones de una red privada se rechazan, como en el resto del panel. Para usar un servidor de tu propia red, pon `BS_FETCH_ALLOW_PRIVATE=1` en `control.env` y reinicia el panel. Esto vale también para las direcciones de EPG, listas e IA.
 
-::: danger Sin la clave maestra los archivos no sirven
-Los archivos se envían cifrados con el `master.key` de este panel. El servicio que los guarda no puede leerlos, y tú tampoco sin la clave. El panel nunca envía la clave. Guarda una copia fuera del servidor, y no en el mismo lugar que las copias.
-:::
+Los archivos se envían cifrados, así que el servicio que los guarda no puede leerlos.
 
 ### Conectar Google Drive, OneDrive o Dropbox
 
@@ -72,4 +74,4 @@ Reemplaza la base completa. Todos salen del panel y los servidores se sincroniza
 1. Si el archivo está en otro lugar, descarga el `.bsb` de allí. En **Copias de seguridad**, haz clic en **Subir respaldo** y elige el archivo.
 2. Haz clic en **Restaurar**, escribe `RESTORE` y tu contraseña.
 
-Solo se pueden restaurar copias hechas por este panel. En un servidor nuevo, copia antes el `master.key` antiguo a `/opt/bitstream/data/control/master.key`, antes de que el panel nuevo guarde nada. La mudanza completa de servidor aún no se ha probado de principio a fin.
+En un servidor nuevo funciona igual: instala Bitstream, termina el asistente, sube el archivo y restaura. Si la licencia es otra, el panel pide la clave de licencia del panel anterior. Trae los datos y las claves del panel anterior y se reinicia. Después, entra con un usuario del panel anterior.

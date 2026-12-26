@@ -1,15 +1,19 @@
 # Backup e restauração
 
-Um backup é uma cópia completa do banco do painel: configurações, usuários, clientes, catálogo e, se você quiser, o histórico de conexões. Ele é criptografado com a chave mestra do painel.
+Um backup é uma cópia completa do banco do painel: configurações, usuários, clientes, catálogo e, se você quiser, o histórico de conexões. Ele é criptografado.
 
 Os comandos da API estão na [página em inglês](/guides/backups).
 
-## Guarde a chave mestra
+## O que abre um backup
 
-Os backups são criptografados com `/opt/bitstream/data/control/master.key`. Sem essa chave ninguém lê um backup, nem você.
+O painel tranca cada backup com a chave mestra dele e põe essa chave dentro do arquivo, protegida pela chave de licença do painel. Você não precisa guardar mais nada.
 
-::: danger Copie a chave para fora do servidor
-Guarde o `master.key` em outro lugar, por exemplo no seu gerenciador de senhas. É um arquivo binário de 32 bytes: `sudo base64 /opt/bitstream/data/control/master.key` mostra a chave como texto. Se o servidor for perdido e você só tiver os backups, vai precisar dela para restaurar.
+- Um painel com a mesma licença abre o arquivo sozinho.
+- Um painel com outra licença pede a chave de licença do painel que fez o backup.
+- O serviço que guarda o arquivo não consegue ler. Quem tiver o arquivo e a chave de licença consegue, então não divulgue a licença.
+
+::: warning Backups feitos antes da versão 0.7.0
+Eles não levam a chave. Para restaurar um deles em outro servidor, você precisa do `/opt/bitstream/data/control/master.key` do servidor antigo. Faça um backup novo depois de atualizar.
 :::
 
 ## Backups automáticos
@@ -42,9 +46,7 @@ O painel então grava um arquivo pequeno lá, lê de volta e apaga. O botão **T
 - Se você mudar o servidor, a conta, o bucket ou a pasta de um lugar, os arquivos do lugar antigo ficam lá e o painel não os apaga mais.
 - Endereços de rede privada são recusados, como no resto do painel. Para usar um servidor da sua própria rede, coloque `BS_FETCH_ALLOW_PRIVATE=1` no `control.env` e reinicie o painel. Isso vale também para endereços de EPG, listas e IA.
 
-::: danger Sem a chave mestra os arquivos não servem
-Os arquivos vão criptografados com o `master.key` deste painel. O serviço que guarda não consegue ler, e você também não, sem a chave. O painel nunca envia a chave. Guarde uma cópia fora do servidor, e não no mesmo lugar dos backups.
-:::
+Os arquivos vão criptografados, então o serviço que guarda não consegue ler.
 
 ### Conectar Google Drive, OneDrive ou Dropbox
 
@@ -72,4 +74,4 @@ Ela substitui o banco inteiro. Todos saem do painel e os servidores sincronizam 
 1. Se o arquivo está em outro lugar, baixe o `.bsb` de lá. Em **Backups**, clique em **Enviar backup** e escolha o arquivo.
 2. Clique em **Restaurar**, digite `RESTORE` e a sua senha.
 
-Só backups feitos por este painel podem ser restaurados. Em um servidor novo, copie antes o `master.key` antigo para `/opt/bitstream/data/control/master.key`, antes de o painel novo guardar qualquer coisa. A mudança completa de servidor ainda não foi testada do começo ao fim.
+Em um servidor novo funciona igual: instale o Bitstream, termine o assistente, envie o arquivo e restaure. Se a licença for outra, o painel pede a chave de licença do painel antigo. Ele traz os dados e as chaves do painel antigo e reinicia. Depois, entre com um usuário do painel antigo.
