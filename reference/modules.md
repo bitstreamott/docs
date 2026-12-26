@@ -45,7 +45,7 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 
 The `api` callback runs as the module's own API key, named `Module: <id>`. It is limited to the granted scopes, to 600 requests per minute, and every change is in the audit log. It can never do what needs a signed in person: 2FA, passwords, API keys or modules.
 
-Hooks need no permission of their own, but the review screen lists every hook so the admin sees what the module can change.
+Filters need no permission of their own, and most events need the read permission of their area. The review screen lists every hook so the admin sees what the module can change.
 
 ## Backend process
 
@@ -68,6 +68,7 @@ Hooks need no permission of their own, but the review screen lists every hook so
 | `kv.get`, `kv.set`, `kv.delete`, `kv.list` | The module's own storage. |
 | `secret.get`, `secret.set`, `secret.delete` | Text up to 256 KiB, encrypted in the panel database. Use it for passwords. |
 | `cron.set`, `cron.list`, `cron.delete` | Schedules made while the module runs. See [Schedules made by the plugin](#schedules-made-by-the-plugin). |
+| `notice.set`, `notice.clear` | A notice in the bell and on the Alerts page. See [Notices](#notices). |
 | `lock`, `unlock` | A named lock shared by every process of the module. |
 | `panel` | The panel timezone, its version and whether a list import is running. |
 | `catalog.*` | Keep channels, movies and series in the panel. Needs the permission `catalog:sync`. See the [module contract](https://github.com/bitstreamott/spec/blob/main/modules/README.md). |
@@ -108,13 +109,38 @@ Filters run while a viewer waits. Modules run in id order; each one gets the pre
 
 Events are sent after the change is saved, at least once. After a crash the same event can arrive twice: dedupe with `id`.
 
-| Type | When | Data |
-|---|---|---|
-| `line.created` | A line was created | `line_id`, `username`, `owner_id`, `package_id`, `exp_date`, `max_connections` |
-| `stream.failed` | A node reports a stream in error | `stream_id`, `node_id`, `state`, `reason`, `error` |
-| `stream.failover` | A stream moved to a backup source | `stream_id`, `node_id`, `state`, `source_index`, `reason` |
+Declare the ones you want in `hooks.events`, with the permission in `permissions`. The ones marked 0.7.0 need that Bitstream version: an older panel refuses to install the plugin.
 
-Answer `{}` to acknowledge. An error or no answer means the control sends it again later. Events wait in the Redis stream `bs:mod:events` (kept 24 h, trimmed to about 10 000 entries).
+| Type | When | Permission | Since |
+|---|---|---|---|
+| `line.created` | A line was created | none | |
+| `line.renewed` | A line was renewed with a package | `lines:read` | 0.7.0 |
+| `line.updated` | A line was edited. `fields` lists what changed. | `lines:read` | 0.7.0 |
+| `line.enabled`, `line.disabled` | A line was turned on or off | `lines:read` | 0.7.0 |
+| `line.banned`, `line.unbanned` | An admin banned a line or lifted the ban | `lines:read` | 0.7.0 |
+| `line.deleted` | A line was deleted | `lines:read` | 0.7.0 |
+| `line.expiring` | A line ends in 7, 3 or 1 days (`days`) | `lines:read` | 0.7.0 |
+| `line.expired` | The time of a line ended | `lines:read` | 0.7.0 |
+| `connection.started`, `connection.ended` | A viewer started or stopped watching on a server | `connections:read` | 0.7.0 |
+| `connection.limit` | A viewer was refused: the line has all its connections in use. At most once a minute per line. | `connections:read` | 0.7.0 |
+| `stream.failed` | A node reports a stream in error | none | |
+| `stream.failover` | A stream moved to a backup source | none | |
+| `stream.recovered` | A stream that failed plays again | `streams:read` | 0.7.0 |
+| `node.offline`, `node.online` | A server is offline for a minute or more, and when it is back | `nodes:read` | 0.7.0 |
+| `ticket.created`, `ticket.replied` | A ticket was opened or answered | `tickets:read` | 0.7.0 |
+| `user.credits` | An admin or reseller added or took credits | `users:read` | 0.7.0 |
+| `movie.created`, `series.created`, `episode.created` | One was added by hand or through the API | `vod:read` | 0.7.0 |
+| `import.done` | A list import ended and changed something | `vod:read` | 0.7.0 |
+| `backup.done`, `backup.failed` | A backup ended | `backups:read` | 0.7.0 |
+
+The data of each event is in the [module contract](https://github.com/bitstreamott/spec/blob/main/modules/README.md#events). Line events have `line_id`, `username`, `owner_id`, `package_id`, `exp_date`, `max_connections` and `trial`. `line.deleted` has only the first two. For more, such as the phone of the client, ask the admin API with `api`.
+
+- An admin who types a new date in the form sends `line.updated`, not `line.renewed`.
+- `line.expiring` and `line.expired` are for lines that are on. Each is sent once. A line created with less than 7, 3 or 1 days does not get that warning.
+- `connection.*` events can be many. Declare them only if you use them.
+- Every event has `module`: the id of the plugin whose `api` call caused it, or null. A plugin that edits lines on `line.updated` must skip its own changes, or it never stops.
+
+Answer `{}` to acknowledge. An error or no answer means the control sends it again later. Events wait in the Redis stream `bs:mod:events` (kept 24 h, trimmed to about 50 000 entries).
 
 ## Routes
 
@@ -150,6 +176,27 @@ At the time, the plugin gets a `job` call with the `name` and the `data` it save
 - Schedules survive restarts and updates. Uninstalling deletes them, unless the admin keeps the data.
 - Nothing runs while the plugin is off, and missed runs are not made up later.
 - A run that fails or times out counts for the automatic shutdown after 5 failures in a row.
+
+## Notices
+
+A plugin tells the admins about something with a notice. It shows in the bell of the top bar and on the Alerts page. Needs Bitstream 0.7.0.
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"notice.set","params":{"key":"sync_7","level":"critical","title":{"en":"Account 7 did not sync","pt-BR":"A conta 7 não sincronizou"},"body":"The provider refused the password.","link":"/ext/hello"}}
+```
+
+| Field | What |
+|---|---|
+| `key` | Your name for it, up to 32 characters of `a-z`, `0-9` and `_`. The same key replaces the notice. |
+| `level` | `info` (default), `warning` or `critical`. |
+| `title`, `body` | A text, or texts by language with `en`. Up to 200 and 1000 characters. `body` is optional. |
+| `link` | Page of the panel to open, such as `/ext/hello` or `/lines/12`. Optional. |
+| `ttl_s` | Seconds until it goes away by itself. Default 30 days, at most 90. |
+
+- Call `notice.clear` with the `key` when the problem is over.
+- Setting the same notice again does not mark it as unread. A different text does.
+- An admin can remove a notice. It comes back if the plugin sets it again.
+- Up to 50 notices per plugin. They are hidden while the plugin is off and deleted when it is uninstalled.
 
 ## Storage (KV)
 
@@ -217,6 +264,7 @@ Slots. Labels and titles are keys of your `i18n` strings, or plain text:
 | `sdk.dashboardWidget({id, title, component})` | A card on the admin dashboard. |
 | `sdk.detailSection('stream', {id, title, component})` | A section on the channel editor. The component gets `entityId`. |
 | `sdk.tableColumn('lines', {id, header, value(row)})` | A column in the lines table. `value` returns text and may read reactive state. |
+| `sdk.rowAction('lines', {id, label, icon?, bulk?, when?(row), run(ids)})` | An item in the menu of each client. See [Actions on a list](#actions-on-a-list). Also for `'streams'`. Needs Bitstream 0.7.0. |
 | `sdk.formField('line', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the line form. Without `component` it is a text input. `save` runs after the line is saved. |
 | `sdk.formField('stream', {id, label, description?, component?, load?(id), save(id, value)})` | A field on the channel form, in the Sources section. `save` runs after the channel is saved. |
 | `sdk.sourceField({id, label, description?, options?, component?, when?(source), load?(source), save(source, value)})` | A field on each source of a channel, next to its headers. `save` runs for every source after the channel is saved. |
@@ -236,6 +284,27 @@ sdk.page({ id: 'accounts', label: 'accounts', component: Accounts })
 - Each page keeps its own address.
 - The panel shows `label` and `description` as the title above the pages, so do not repeat the plugin name in them.
 - An older panel has no `sdk.menu`. Call it as `sdk.menu?.(...)` to keep the plugin working there: the pages become separate items.
+
+### Actions on a list
+
+`sdk.rowAction` adds an item to the menu of each row in the list of clients (`'lines'`) or channels (`'streams'`). With `bulk: true` it is also a button when rows are selected.
+
+```js
+sdk.rowAction?.('lines', {
+  id: 'charge',
+  label: 'charge',
+  bulk: true,
+  when: (row) => !row.is_trial,
+  run: (ids) => sdk.api.post('charge', { ids }),
+})
+```
+
+- `run` always gets a list of ids, also for one row. The panel shows the error when it fails and refreshes the list when it ends.
+- `when` hides the item on some rows. It does not run for the selected ones: check them in your backend.
+- `component`, instead of `run`, opens a dialog with your own component. It gets the prop `ids` and emits `close`.
+- Only admins see these actions.
+
+### Fields
 
 Fields (`formField`, `sourceField`):
 
