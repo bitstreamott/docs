@@ -154,7 +154,7 @@ If the new URL plays for more than 10 seconds and fails later, the plugin is cal
 ```
 
 - `url` is the saved URL that failed. `position` 0 is the first source. `attempt` counts the calls since the source last played for 10 seconds.
-- `{"url": null}` is a normal answer. An error or a timeout counts as a failure of the plugin.
+- `{"url": null}` is a normal answer. An error or a timeout is shown in the plugin, and the channel goes to its next source. It does not count for the [automatic shutdown](#health-and-safety).
 - Many sources can fail together. Answer calls in parallel. The panel makes up to 50 at a time.
 - With warm backup, the backup goes on air at once and the plugin is called in the background.
 - While a channel plays from a later source, the plugin is called for the better one at most every 5 minutes.
