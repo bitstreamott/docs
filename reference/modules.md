@@ -59,7 +59,7 @@ Filters need no permission of their own, and most events need the read permissio
 | From control | Deadline |
 |---|---|
 | `init` | 10 s |
-| `filter` | `timeout_ms`, default 200 ms, at most 2000 |
+| `filter` | `timeout_ms`, default 200 ms, at most 2000. `stream.url`: default 10 000 ms, at most 60 000 |
 | `event` | 5 s |
 | `http` | 10 s |
 | `job` | 60 s |
@@ -129,11 +129,47 @@ Filters run while a viewer waits. Modules run in id order; each one gets the pre
 | `player_api` | `player_api.php` | `line`, `action` (`login` or the `get_*` action), `body` | `{"data": {...}}` with the new `body` |
 | `play.authorize` | stream URLs, before a connection slot is taken | `line`, `kind`, `content_id`, `ip`, `user_agent`, `country`, `asn` | `{"allow": bool, "reason": "..."}` |
 | `stream.source` | channel sources, before the config goes to a node | `stream_id`, `name`, `kind`, `url`, `user_agent`, `headers`, `variant`, `audio_variant` | `{"data": {...}}` with the source fields to change, including `input_args` (extra FFmpeg input options). A field left out stays as it was |
+| `stream.url` | a source that failed, when this plugin is chosen in it | `stream_id`, `source_id`, `name`, `kind`, `position`, `node_id`, `url`, `error`, `reason`, `attempt` | `{"data": {"url": "https://..."}}`, or `{"data": {"url": null}}` when there is none. See [A new URL for a source](#a-new-url-for-a-source) |
 
 - Playlist URLs hold `{username}` and `{password}` placeholders. Modules never see line passwords. Entries you add can use them too.
 - `play.authorize`: the first deny wins. The viewer gets 403 with your reason. Keep it short.
 - When a module fails or is too slow it is skipped (fail-open). With `"fail_closed": true` the request fails instead, and `play.authorize` denies. Use it only when letting the request through would be worse than an outage.
 - Filtered responses are not served from the pre-gzipped cache, so every filter has a cost on busy panels.
+
+### A new URL for a source
+
+Some source URLs stop working after a while, for example when a token expires. With the filter `stream.url`, a plugin gives a new one. Needs Bitstream 0.7.0 and the permission `streams:write`. An older panel refuses to install the plugin.
+
+An admin turns on **URL from a plugin** in the source and chooses the plugin. Only that plugin is called.
+
+1. The source does not open, or stops while on air. The channel waits for the plugin.
+2. The plugin returns a URL. The panel saves it in the source, in place of the old one, and the server opens it.
+3. The new URL fails within 10 seconds, or the plugin gave none, failed or took too long: the channel goes to its next source.
+
+If the new URL plays for more than 10 seconds and fails later, the plugin is called again.
+
+```json
+{"jsonrpc":"2.0","id":9,"method":"filter","params":{"hook":"stream.url","data":{"stream_id":101,"source_id":880,"name":"News","kind":"live","position":0,"node_id":1,"url":"https://example.com/live.ts?token=old","error":"http 403","reason":"forbidden","attempt":1}}}
+{"jsonrpc":"2.0","id":9,"result":{"data":{"url":"https://example.com/live.ts?token=new"}}}
+```
+
+- `url` is the saved URL that failed. `position` 0 is the first source. `attempt` counts the calls since the source last played for 10 seconds.
+- `{"url": null}` is a normal answer. An error or a timeout counts as a failure of the plugin.
+- Many sources can fail together. Answer calls in parallel. The panel makes up to 50 at a time.
+- With warm backup, the backup goes on air at once and the plugin is called in the background.
+- While a channel plays from a later source, the plugin is called for the better one at most every 5 minutes.
+- The server needs bs-node 0.7.0. Channels in direct mode and 24/7 channels do not call the filter.
+
+To turn it on for many sources, or to replace many URLs, call `PATCH /streams/sources`:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"api","params":{"method":"PATCH","path":"/streams/sources","body":{"items":[{"id":880,"url_module":"hello","url_module_on":true},{"id":881,"url_module_on":false},{"id":882,"url":"https://example.com/live.ts"}]}}}
+```
+
+- Up to 1000 sources per call. A field left out stays as it was.
+- `GET /streams` lists the sources with their ids. The ids change when an admin saves the channel: ids that are gone come back in `missing` and the others are saved.
+- An invalid value refuses the whole call.
+- Channels on air are not restarted. They use the new values the next time the source opens.
 
 ## Events
 
@@ -219,6 +255,7 @@ A plugin sees and restarts channels with the `api` callback. The manifest declar
 | See one channel: `health.clients`, `health.state`, `health.uptime_s` | `GET /streams/{id}` | `streams:read` |
 | See who watches a channel | `GET /connections?content_kind=live&content_id={id}` | `connections:read` |
 | Restart one channel and wait for the answer | `POST /streams/{id}/restart` | `streams:write` |
+| Change many sources: URL and the plugin that gives it | `PATCH /streams/sources` | `streams:write` |
 | Restart many channels, by id or by category | `POST /streams/restart` | `streams:write` |
 | See the restarts that wait or failed | `GET /streams/restarts` | `streams:read` |
 | Start or stop a channel | `POST /streams/{id}/start`, `POST /streams/{id}/stop` | `streams:write` |
