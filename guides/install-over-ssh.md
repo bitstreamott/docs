@@ -13,14 +13,13 @@ The panel can install a new node or proxy for you over SSH. It runs the same ins
 
 1. Open **Servers** and click **Add server** (or **Add proxy**, then pick the servers it covers).
 2. Type a **name**, the **server address**, the SSH port and the user. Pick **Password** or **SSH key**.
-3. With Cloudflare connected, the panel suggests the next free prefix (`s2`, `s3`) and lists your domains. Untick the ones this server should not have. Domains outside the panel go in **Other domains**.
+3. With Cloudflare connected, the panel suggests the next free prefix (`s2`, `s3`) and lists your domains. Untick the ones this server should not have. Without Cloudflare, type the domains and create the records yourself.
 4. Click **Continue**.
 
 ## 2. Check the server
 
-1. The panel shows the key of the server. Compare it: on the server, run `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. The login is sent only after you click **It is my server. Check it**.
-2. The panel checks the system, the CPU type, the disk, ports 80 and 443, the connection to the panel and the DNS records. Nothing changes on the server or in DNS.
-3. Fix what is in red and check again. Then type your panel password (and your 2FA code if it is on) and click **Install the server**.
+1. The panel signs in and checks the system, the CPU type, the disk, ports 80 and 443, the connection to the panel and the DNS records. Nothing changes on the server or in DNS.
+2. Fix what is in red and check again. Then type your panel password (and your 2FA code if it is on) and click **Install the server**.
 
 ## 3. Follow the steps
 
@@ -39,7 +38,7 @@ For a panel proxy, open **Servers**, **Panel proxies** and click **Add proxy** (
 ## What the panel does and does not do
 
 - It uses the password or key once, in memory. It never saves them: not in the database, not in Redis, not in logs, not in the audit log.
-- It refuses to run anything if the server key is not the one you confirmed.
+- It refuses to run anything if the server key is not the one it showed on the first contact.
 - It sends the installer of this panel version and checks it on the server with SHA-256 before it runs. It never downloads a script from a link.
 - It never changes a DNS record that points somewhere else. It says so and waits for you.
 - Only one install runs on a server at a time. An install stops after 20 minutes.
