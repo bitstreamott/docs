@@ -27,7 +27,7 @@ The panel can install a new node or proxy for you over SSH. It runs the same ins
 |---|---|
 | Install the programs | The installer runs on the server. **Show the log** opens its output. |
 | Join the panel | The server connects. It stays in maintenance, so no viewer is sent to it yet. |
-| Create the domains | One DNS only record per domain, for this server only. For a domain outside Cloudflare, the panel shows the record to create and goes on when it answers. |
+| Create the domains | One record per domain, for this server only. **Hide the IP of the server** is on by default: the records use the orange cloud of Cloudflare. For a domain outside Cloudflare, the panel shows the record to create and goes on when it answers. |
 | Issue the HTTPS certificates | One per domain that the panel manages. |
 | Test access from outside | The panel opens each domain on the server. After that the server takes viewers. |
 

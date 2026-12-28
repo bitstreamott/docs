@@ -80,7 +80,7 @@ curl -s -X PATCH $PANEL/nodes/2 \
 :::
 
 ::: warning Cloudflare
-If you use Cloudflare, the record for a node must be **DNS only** (grey cloud). Video through the Cloudflare proxy breaks their terms and limits the ports. See [Cloudflare and HTTPS](/guides/cloudflare-https).
+If you use Cloudflare, new servers get the orange cloud by default, which hides their IP. Some Cloudflare plans limit video through the proxy, and it only forwards some ports. If channels get slow or stop, turn the option off on the server page. See [Cloudflare and HTTPS](/guides/cloudflare-https).
 :::
 
 ## 4. Put channels on it
