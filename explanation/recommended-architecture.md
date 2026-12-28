@@ -53,7 +53,7 @@ Use different registrable domains for admin and for clients. If a client domain 
 | Admin API | same host, or `api.mybrand-admin.com` with the panel on Pages | On |
 | Reseller panel (optional) | `revenda.mybrand-tv.com` | On |
 | Client API (apps) | `tv.mybrand-tv.com` | On |
-| Streaming (each node) | `edge1.mybrand-cdn.com` | **Off** |
+| Streaming (each node) | `edge1.mybrand-cdn.com` | On |
 
 - **Minimum:** 2 registrable domains, admin and clients plus streaming.
 - **Ideal:** 3, admin, client API and streaming.

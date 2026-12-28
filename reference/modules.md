@@ -24,7 +24,7 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `version` | string | `x.y.z`. Installing a higher version upgrades. A lower one is refused. |
 | `bitstream` | string | Supported Bitstream versions: `>=1.0.0 <2.0.0`, `^1.0.0`, `~1.2.0` or `*`. |
 | `author`, `description`, `license` | string | Shown on the review screen. Description up to 500 characters. |
-| `permissions` | string[] | Admin API scopes the module may use, plus `client_routes` and `catalog:sync`. |
+| `permissions` | string[] | Admin API scopes the module may use, plus `client_routes`, `catalog:sync` and `servers:choose` (choose the servers it runs on). |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
 | `servers` | object | `{exec, filters, calls}`: a part that runs on the servers the admin chooses. See [Part that runs on servers](#part-that-runs-on-servers). Needs Bitstream 0.7.0. |
 | `requires.python` | string | Python version the plugin needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |

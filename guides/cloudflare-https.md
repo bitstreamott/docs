@@ -4,9 +4,17 @@ Bitstream can create your DNS records in Cloudflare and get free Let's Encrypt c
 
 Everything here lives in the panel under **Settings > Domains & HTTPS**. The setup wizard already connected Cloudflare, created the panel DNS records and started the panel certificate, so most of it is done.
 
-## The one rule to remember
+## The three tabs
 
-Only the **panel** record may be proxied by Cloudflare (orange cloud). **Node records are always DNS only** (grey cloud). Video through the Cloudflare proxy breaks the free plan terms and Cloudflare only proxies a few ports. Bitstream enforces this: it never creates a proxied record for a node.
+| Tab | What it shows |
+|---|---|
+| Addresses | The address of the panel, the address you give to clients and the video addresses of each server. Each one says if it works and has a **Change** button. |
+| Domains | Your Cloudflare accounts and what each domain is for. |
+| Certificates | The HTTPS certificates. They renew by themselves. |
+
+**Hide the IP** (the orange cloud) is on for every new address, video included. On some plans Cloudflare can slow down or block video. If that happens, open **Change** on that server and turn it off.
+
+When you change the address of the panel or of the apps, the old one keeps working if it was in use. It appears in the list of reserve addresses, where you can stop using it.
 
 ## 1. Turn on HTTPS on the panel
 
@@ -30,16 +38,18 @@ The panel gets its certificate from Let's Encrypt by itself, with the `dns-01` c
 
 Use a Cloudflare account just for this panel, with no other domains, and its **Global API Key** ([dash.cloudflare.com/profile/api-keys](https://dash.cloudflare.com/profile/api-keys), **Global API Key**, **View**). The key controls the whole account, so a separate account keeps it away from anything else.
 
-In **Settings > Domains & HTTPS**, type the account email, paste the key in **Global API Key** and click **Save key**. Bitstream checks the key before saving it, stores it encrypted, and never shows it again. Afterwards the panel only shows its last characters.
+In the **Domains** tab, click **Connect Cloudflare**, type the account email and paste the key. Bitstream checks the key before saving it, stores it encrypted, and never shows it again. Afterwards the panel only shows its last characters. **Connect account** adds the domains of another account.
 
 An API token still works: leave the email empty and paste a token with **Zone: Read** and **DNS: Edit**. With a token, set **SSL/TLS** to **Full (strict)** and turn on **Always Use HTTPS** yourself, unless it also has **Zone Settings: Edit**.
 
-Then pick the **Zone** and the **Panel record**, the name that points to this panel, for example `tv.example.com`.
+Then click **Use another domain** and choose what it is for:
 
 | Option | What it does |
 |---|---|
-| Proxy the panel through Cloudflare | Orange cloud for the panel record only. |
-| Keep server records in sync | Creates and updates one A/AAAA record for each node's public domain when nodes join or change. |
+| Panel and apps | The panel and the apps address also work in this domain. |
+| Video | Each chosen server gets its address in this domain. |
+
+Saving creates the DNS records and the certificates. The first domain of the list is the main one for the video.
 
 ::: details Automate it
 ```bash
@@ -57,9 +67,11 @@ curl -s -X PATCH $PANEL/cloudflare \
 `GET /cloudflare` tells you whether a token is set. `DELETE /cloudflare/token` removes it. The records stay, but they stop updating.
 :::
 
-## 3. Sync the records
+## 3. Check the DNS
 
-Click **Preview DNS changes**. The panel lists what it would create, update or delete, and changes nothing yet. If it looks right, click **Apply**.
+The **Addresses** tab checks the DNS of every address when you open it. **Check now** repeats it.
+
+To see what the panel would change in the server records, open **Advanced** in the **Domains** tab and click **Preview DNS changes**. The panel lists what it would create, update or delete, and changes nothing yet. If it looks right, click **Apply**.
 
 ::: details Automate it
 ```bash
@@ -73,7 +85,7 @@ Run it again with `"dry_run": false` to apply.
 
 ## 4. Get a certificate for the panel
 
-Under **HTTPS certificates**, click **Get certificate**. Type the **Domain** and pick how to prove you own it:
+In the **Certificates** tab, click **Get certificate**. Type the **Domain** and pick how to prove you own it:
 
 | Challenge | When to use it |
 |---|---|
@@ -96,7 +108,7 @@ The call answers `202` right away. Follow it with `GET /certificates`. Renew by 
 
 When a viewer comes in over `https://`, the control redirects them to `https://<node>:<https port>`. So every node that HTTPS viewers can land on needs its own certificate and TLS listener. A node without one makes those viewers fail.
 
-**Automatic (Cloudflare token set).** Give the node its domains on its Edit page. The Cloudflare sync creates the A and AAAA records. They are DNS only unless you turn on the Cloudflare proxy for that server; most plans do not allow video through the proxy. The control then gets a certificate for each domain with a DNS-01 check, so the node does not need port 80, and sends it to the node over its control channel. Renewed certificates are sent the same way. A `wildcard.` domain gets a `*.` record and a wildcard certificate. The server page shows the DNS and certificate state of each domain.
+**Automatic (Cloudflare token set).** Give the node its domains on its Edit page. The Cloudflare sync creates the A and AAAA records. They go through Cloudflare when **Hide the IP** is on for that server. The control then gets a certificate for each domain with a DNS-01 check, so the node does not need port 80, and sends it to the node over its control channel. Renewed certificates are sent the same way. A `wildcard.` domain gets a `*.` record and a wildcard certificate. The server page shows the DNS and certificate state of each domain.
 
 **Without Cloudflare.** The server page lists the exact records to create at your DNS provider. New installs turn on `BS_LISTEN_TLS=:443` with a self-signed certificate until a real one arrives. You can also bring your own certificate.
 
@@ -136,7 +148,7 @@ In that Cloudflare account:
 2. To open the panel without a port, add an Origin Rule for that host that changes port 443 to 2083. Without it the address is `https://domain:2083/`.
 3. Set SSL/TLS to Full. Once the domain has a valid certificate, Full (strict) works too.
 
-Then open **Settings > Domains > Extra domains**, type the domain and click **Add and test**. The panel checks that the name resolves only to Cloudflare and that a request to it comes back to this panel. With port 443 working it also orders a certificate for the domain (http-01). **Test again** repeats the check after a change in Cloudflare.
+Then open `/settings/domains?tab=extra` in the panel, type the domain and click **Add and test**. The panel checks that the name resolves only to Cloudflare and that a request to it comes back to this panel. With port 443 working it also orders a certificate for the domain (http-01). **Test again** repeats the check after a change in Cloudflare.
 
 The main panel domain, domains of the connected Cloudflare account and server domains cannot be added here.
 
