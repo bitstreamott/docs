@@ -2,7 +2,7 @@
 
 Bitstream can create your DNS records in Cloudflare and get free Let's Encrypt certificates for the panel. Nodes serve HTTPS with certificate files you put on them.
 
-Everything here lives in the panel under **Settings > Domains & HTTPS**. The setup wizard already connected Cloudflare, created the panel DNS records and started the panel certificate, so most of it is done.
+Everything here lives in the panel under **Settings > Domains and Cloudflare**. The setup wizard already connected Cloudflare, created the panel DNS records and started the panel certificate, so most of it is done.
 
 ## The three tabs
 
