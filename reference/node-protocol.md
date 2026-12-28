@@ -65,9 +65,10 @@ Commands from the control:
 | `stream_swap` | `{"stream_id": N}` | Start a second FFmpeg on the source on air and put it on air in place of the running one. Always answered by `command_result`, within about 20 s. `error` is `not_running`, `no_process`, `no_slot` or a text. |
 | `config_update` | `{"rev": N, "config": {...}}` | New config. Without `config`, the node fetches `/node/v1/config`. |
 | `session_kill` | `{"sid": "...", "reason": "..."}` | Drop one viewer. |
-| `probe` | `{"url": "...", "user_agent": "", "headers": {}, "timeout_sec": 15}` | Run ffprobe. Answered by `command_result` with the same `id`. |
+| `probe` | `{"url": "...", "user_agent": "", "headers": {}, "timeout_sec": 15, "ffmpeg_version": ""}` | Run the ffprobe of that FFmpeg version (empty: the newest). Answered by `command_result` with the same `id`. |
 | `processes` | none | List the ffmpeg children. Answered by `command_result` with `[{"pid", "stream_id", "cpu_pct", "rss"}]`. CPU is measured over about 0.5 s, 100 means one core, `rss` is bytes. Older nodes ignore it, and the control then shows an empty list. |
-| `ffmpeg_install` | `{"version": "7.1"}` | Ask the root helper to install one more FFmpeg version. The outcome comes in the inventory, `ffmpeg_install.job`. |
+| `plugin_ask` | `{"id": "demo", "hook": "stream.url", "data": {}, "timeout_ms": 10000}` | Run one filter of a plugin that is on this node. Answered by `command_result` with what the plugin gave. |
+| `ffmpeg_install` | `{"version": "7.1", "remove": false}` | Ask the root helper to install or remove an FFmpeg version. The outcome comes in the inventory, `ffmpeg_install.job`. |
 
 Events from the node:
 

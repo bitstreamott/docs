@@ -111,4 +111,17 @@ To change many channels at once, use **Tools**, **Mass edit**.
 - Version 4.4 is compiled on the server and can take 10 minutes or more. It copies video and audio, and it does not read DASH sources.
 - When a server of the channel does not have the chosen version, the channel runs there on the newest version of that server. The channel page shows a warning.
 - DASH output is packaged by the newest version of the server, whatever the channel uses.
-- Servers installed before this feature need the installer once, so the panel can install versions on them.
+- To remove a version, click the bin next to it. A version that the server or one of its channels has chosen cannot be removed, and neither can the last one.
+- Servers installed before this feature need the installer once, so the panel can install and remove versions on them.
+
+## Python versions
+
+Plugins can run programs on a server, and some need Python. The server page has a **Python versions** card with 3.11 to 3.14.
+
+- The Python a plugin needs is installed with the plugin, on each server chosen for it. The card shows which plugins use each version.
+- Click **Install** to add a version yourself, and the bin to remove it. A version that a plugin uses cannot be removed.
+- The server downloads a fixed build, checks it and keeps it in its own folder. The Python of the system is not changed. When the system already has that version, it is used.
+
+## Tests of a source
+
+**Test** in the channel page runs on the server of the channel, with the FFmpeg version of the channel, and shows the name of that server. When that server is offline, the panel says so and does not test on another one.

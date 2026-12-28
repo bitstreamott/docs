@@ -26,7 +26,8 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `author`, `description`, `license` | string | Shown on the review screen. Description up to 500 characters. |
 | `permissions` | string[] | Admin API scopes the module may use, plus `client_routes` and `catalog:sync`. |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
-| `requires.python` | string | Python version the backend needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |
+| `servers` | object | `{exec, filters}`: a part that runs on the servers the admin chooses. See [Part that runs on servers](#part-that-runs-on-servers). Needs Bitstream 0.7.0. |
+| `requires.python` | string | Python version the plugin needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |
 | `requires.python_packages` | object | Python libraries to install: `"requests": "2.32.3"`. See [Python libraries](#python-libraries). |
 | `uninstall.python_packages` | string[] | The same libraries, to remove on uninstall. Required when there are libraries. |
 | `ui.entry` | string | Path of the ES module in the zip. |
@@ -135,6 +136,26 @@ Filters run while a viewer waits. Modules run in id order; each one gets the pre
 - `play.authorize`: the first deny wins. The viewer gets 403 with your reason. Keep it short.
 - When a module fails or is too slow it is skipped (fail-open). With `"fail_closed": true` the request fails instead, and `play.authorize` denies. Use it only when letting the request through would be worse than an outage.
 - Filtered responses are not served from the pre-gzipped cache, so every filter has a cost on busy panels.
+
+### Part that runs on servers
+
+A channel runs on a server. When the work must be done there, with the address and the programs of that server, the manifest names a program for the servers:
+
+```json
+"servers": {
+  "exec": { "linux/amd64": "server/main.py", "linux/arm64": "server/main.py" },
+  "filters": ["stream.url"]
+}
+```
+
+- Only `stream.url` can run on servers for now. It must also be in `hooks.filters`.
+- The admin chooses the servers in the install screen. To change them later, open the plugin menu and click **Servers**. The card of the plugin shows the state on each one.
+- Each server gets the package from the panel, checks its signature, and installs the Python and the libraries of `requires`.
+- A server outside the list does not run the plugin, and the panel does not run it in its place. The channel goes to its next source, and the channel page shows a warning.
+- The program gets `init`, with `settings` and `node_id`, and `filter`. It can send `log`. Calls such as `api`, `kv.*` and `secret.*` work only in the backend, on the panel.
+- The settings of the plugin go to the chosen servers, passwords included.
+- `BS_DATA_DIR` is a folder on that server. It is deleted when the server leaves the list.
+- The server needs bs-node 0.7.0.
 
 ### A new URL for a source
 

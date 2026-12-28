@@ -6,7 +6,7 @@ Plugins add features to the panel. They come only from the Bitstream store, insi
 
 1. Open **Plugins** in the panel menu. You need to be an admin.
 2. In the **Store** tab, open a plugin. You see its photos, price, what it can do and what changed in each version.
-3. Click **Install**. The panel downloads the plugin, checks its signature and lists what it asks for.
+3. Click **Install**. The panel downloads the plugin, checks its signature and lists what it asks for. When a part of the plugin runs on servers, choose on which ones.
 4. Enter your password, and the 2FA code if you use one, then confirm.
 
 The plugin shows up in the **Installed** tab, where you turn it on or off, change its settings and uninstall it.
