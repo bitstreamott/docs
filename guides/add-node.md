@@ -16,11 +16,10 @@ The node on the panel's own machine joins by itself when you pick **Use this ser
 
 In the panel, open **Nodes** and click **Add server**.
 
-1. Type a **Note** so you know which machine the key is for, for example `edge in Frankfurt`.
-2. Pick how long the key is valid: **1 hour** or **24 hours**.
-3. Click **Create command**.
+1. Type a **name** and the domains of the server.
+2. Click **Server without SSH? Make a command to run on it**.
 
-The panel shows a ready to paste **Install command**. The key works only once. The panel fills in the control address for you: the node API public URL if you set one (`node_api.public_url`), else the panel's host, with port 8443.
+The panel shows a ready to paste **command**. The key works only once and for 1 hour. The panel fills in the control address for you: the node API public URL if you set one (`node_api.public_url`), else the panel's host, with port 8443.
 
 ::: details Automate it
 ```bash
@@ -36,7 +35,7 @@ List open keys with `GET /node-join-tokens` and revoke one with `DELETE /node-jo
 
 ## 2. Run it on the new machine
 
-Tip: the panel can also do this step for you over SSH. See [Install a node or a proxy from the panel](/guides/install-over-ssh).
+Tip: with the address and the login of the server, the panel does all of this for you, with DNS and certificates. See [Install a node or a proxy from the panel](/guides/install-over-ssh).
 
 Open a terminal on the new machine as root, go to the unpacked release and paste the command. It looks like this:
 
