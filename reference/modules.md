@@ -26,7 +26,7 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `author`, `description`, `license` | string | Shown on the review screen. Description up to 500 characters. |
 | `permissions` | string[] | Admin API scopes the module may use, plus `client_routes` and `catalog:sync`. |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
-| `servers` | object | `{exec, filters}`: a part that runs on the servers the admin chooses. See [Part that runs on servers](#part-that-runs-on-servers). Needs Bitstream 0.7.0. |
+| `servers` | object | `{exec, filters, calls}`: a part that runs on the servers the admin chooses. See [Part that runs on servers](#part-that-runs-on-servers). Needs Bitstream 0.7.0. |
 | `requires.python` | string | Python version the plugin needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |
 | `requires.python_packages` | object | Python libraries to install: `"requests": "2.32.3"`. See [Python libraries](#python-libraries). |
 | `uninstall.python_packages` | string[] | The same libraries, to remove on uninstall. Required when there are libraries. |
@@ -144,18 +144,50 @@ A channel runs on a server. When the work must be done there, with the address a
 ```json
 "servers": {
   "exec": { "linux/amd64": "server/main.py", "linux/arm64": "server/main.py" },
-  "filters": ["stream.url"]
+  "filters": ["stream.url"],
+  "calls": ["check"]
 }
 ```
 
-- Only `stream.url` can run on servers for now. It must also be in `hooks.filters`.
+- It needs `filters`, `calls` or both. Only `stream.url` can run on servers for now. It must also be in `hooks.filters`.
 - The admin chooses the servers in the install screen. To change them later, open the plugin menu and click **Servers**. The card of the plugin shows the state on each one.
 - Each server gets the package from the panel, checks its signature, and installs the Python and the libraries of `requires`.
 - A server outside the list does not run the plugin, and the panel does not run it in its place. The channel goes to its next source, and the channel page shows a warning.
-- The program gets `init`, with `settings` and `node_id`, and `filter`. It can send `log`. Calls such as `api`, `kv.*` and `secret.*` work only in the backend, on the panel.
+- The program gets `init`, with `settings` and `node_id`, `filter` and `call`. It can send `log`. Calls such as `api`, `kv.*` and `secret.*` work only in the backend, on the panel.
 - The settings of the plugin go to the chosen servers, passwords included.
 - `BS_DATA_DIR` is a folder on that server. It is deleted when the server leaves the list.
+- The program reads only its own package, its Python, the system folders and `/opt/bitstream/ffmpeg` (for example `/opt/bitstream/ffmpeg/8.1/bin/ffprobe`). It writes only in `BS_DATA_DIR` and in the temporary folder. What it starts has the same limits.
 - The server needs bs-node 0.7.0.
+
+### Run a script on a server
+
+`calls` lists what can be run on demand. No port is opened on the server: the request goes through the connection it already has with the panel.
+
+From the backend of the plugin:
+
+```json
+{"jsonrpc":"2.0","id":5,"method":"server.call","params":{"node_id":3,"call":"check","data":{"args":["news","1080"]}}}
+```
+
+From another system, with an API key that has the scope `modules:call`:
+
+```bash
+curl -X POST https://panel.example.com:2083/api/v1/modules/python_scripts/call \
+  -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
+  -d '{"node_id": 3, "call": "hello", "data": {"args": ["news", "1080"]}}'
+```
+
+```json
+{"results":[{"node_id":3,"name":"LB 3","ok":true,"data":{"code":0,"stdout":"...","stderr":""},"error":"","ms":812}]}
+```
+
+- Without `node_id` it runs on every server of the plugin, with one result for each.
+- `timeout_ms` is up to 300000 from the backend and up to 25000 from the admin API.
+- `data` has up to 1 MiB and each answer up to 4 MiB. A plugin runs up to 32 calls at the same time on a server.
+- Calls need Linux 5.13 or newer on the server, which isolates the program. Ubuntu 22.04 and Debian 12 have it.
+- Calls from the admin API go to the audit log, without `data`.
+
+The example `python_scripts` (core repository, `examples/modules`) runs scripts that read their parameters in order (`sys.argv`) and print the answer. Put the script in `server/scripts/`, name it in `CALLS` of `server/main.py` and in `servers.calls` of `module.json`.
 
 ### A new URL for a source
 
