@@ -25,6 +25,7 @@ const enSidebar: DefaultTheme.Sidebar = [
       { text: 'Database and Redis security', link: '/guides/database-access' },
       { text: 'Panel access and emergency access', link: '/guides/panel-access' },
       { text: 'Your brand on the panel', link: '/guides/branding' },
+      { text: 'Notice videos', link: '/guides/notice-videos' },
       { text: 'Several control replicas', link: '/guides/multi-replica' },
       { text: 'Fallback sources', link: '/guides/fallback-sources' },
       { text: 'Scheduled restarts', link: '/guides/scheduled-restarts' },

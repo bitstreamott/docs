@@ -13,6 +13,7 @@ How `bs-control` and `bs-node` talk. The Go structs are in `core/internal/shared
 | `POST /node/v1/enroll` | join token (no client certificate) | First contact. Rate limited per IP. |
 | `GET /node/v1/config` | mTLS | Full snapshot of the streams on this node, versioned by `rev`. |
 | `GET /node/v1/stream` | mTLS | Long-lived WebSocket, one JSON message per frame. |
+| `GET`, `PUT /node/v1/notice` | mTLS | Notice videos: the inputs of a `notice_render`, its result, and the clips of the config. |
 | `GET /node/v1/vod?kind=movie\|episode&id=N` | mTLS | Where a VOD file lives (`path` or `url`). The node caches the answer for 10 minutes. |
 
 ## Enrollment
@@ -64,7 +65,8 @@ Commands from the control:
 | `stream_restart` | `{"stream_id": N}` | Restart it. |
 | `stream_swap` | `{"stream_id": N}` | Start a second FFmpeg on the source on air and put it on air in place of the running one. Always answered by `command_result`, within about 20 s. `error` is `not_running`, `no_process`, `no_slot` or a text. |
 | `config_update` | `{"rev": N, "config": {...}}` | New config. Without `config`, the node fetches `/node/v1/config`. |
-| `session_kill` | `{"sid": "...", "reason": "..."}` | Drop one viewer. |
+| `session_kill` | `{"sid": "...", "reason": "...", "notice": ""}` | Drop one viewer. With `notice` (a clip key from the config) the viewer goes on with that video for up to 10 minutes: TS on the same connection, HLS on the same address. |
+| `notice_render` | `{"id": N, "job": N, "kind": "design", "design": {}}` | Encode a notice video. The node downloads the pictures or the MP4 from the control and sends the result back. |
 | `probe` | `{"url": "...", "user_agent": "", "headers": {}, "timeout_sec": 15, "ffmpeg_version": ""}` | Run the ffprobe of that FFmpeg version (empty: the newest). Answered by `command_result` with the same `id`. |
 | `processes` | none | List the ffmpeg children. Answered by `command_result` with `[{"pid", "stream_id", "cpu_pct", "rss"}]`. CPU is measured over about 0.5 s, 100 means one core, `rss` is bytes. Older nodes ignore it, and the control then shows an empty list. |
 | `plugin_ask` | `{"id": "demo", "hook": "stream.url", "data": {}, "timeout_ms": 10000}` | Run one filter of a plugin that is on this node. Answered by `command_result` with what the plugin gave. |
@@ -117,6 +119,8 @@ streams:
     may_pull_source: true
 ```
 
+`notices` at the top level lists the clips the node keeps on disk (`key`, `sha`). The stream field `offline_notice` is the key of the clip that plays while every source has failed.
+
 Other stream fields: `radio`, `ffmpeg_version`, `probesize`, `analyze_duration_ms`, `input_args`, `output_args`, `created`. Source fields: `url`, `user_agent`, `headers`, `account`, `max_connections`.
 
 The same YAML is what a node reads from `streams_file` in standalone mode.
@@ -150,7 +154,7 @@ token = base64url(payload) + "." + base64url(HMAC-SHA256(node_secret, payload))
 | `sid` | Session id, the key of the connection slot. |
 | `lid` | Line id, 0 for relays. |
 | `st` | Stream, movie or episode id. |
-| `k` | `live`, `movie`, `episode`, `radio` or `relay`. |
+| `k` | `live`, `movie`, `episode`, `radio`, `relay` or `notice` (a notice video, not a session). |
 | `f` | `ts` or `hls`. |
 | `ip` | Client IP seen by the control. |
 | `exp` | Deadline to **open** the session (30 seconds by default). |
