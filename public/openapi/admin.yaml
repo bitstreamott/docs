@@ -132,6 +132,8 @@ tags:
   description: The signed in user.
 - name: Setup
   description: First run wizard.
+- name: Notices
+  description: Videos shown instead of an error.
 - name: Branding
   description: The panel brand of the owner (name, logo, tone, login screen).
 - name: Users
@@ -2890,6 +2892,8 @@ paths:
         Sortable fields: position, name, id, created_at, clients, uptime. `uptime` lists the newest on air first and `-uptime` the oldest;
         channels off air come last either way.
 
+        `q` matches any part of the name or of the source address: a channel on air by the source in use, a channel off air by any enabled source. A plain word looks only at the host of the address. With a dot or a slash in it (`example.com/live`) it looks at the whole address.
+
         Roles: `admin`. API key scopes: `streams:read`.
       x-roles:
       - admin
@@ -3102,6 +3106,8 @@ paths:
       summary: List radio stations
       description: |-
         Radio stations (kind radio). Read, update and delete them through `/streams/{id}`.
+
+        `q` matches any part of the name or of the source address: a channel on air by the source in use, a channel off air by any enabled source. A plain word looks only at the host of the address. With a dot or a slash in it (`example.com/live`) it looks at the whole address.
 
         Sortable fields: position, name, id.
 
@@ -3753,7 +3759,7 @@ paths:
       - Streams
       summary: Create sub channels, one per DASH quality
       description: |-
-        For a DASH source with several qualities: each item becomes a channel that copies this one (settings, bouquets,
+        For a DASH or HLS source with several qualities: each item becomes a channel that copies this one (settings, bouquets,
         server tree) with its sources pinned to `variant`. Sub channels are linked by `parent_id`: deleting this channel
         deletes them, and source changes here are copied to them. They play as TS and HLS like any channel.
 
@@ -4332,11 +4338,11 @@ paths:
                 stream_id:
                   type: integer
                   format: int64
-                  description: Existing channel the source belongs to.
+                  description: Existing channel the source belongs to. Without `node_id` the test runs on its server, with its ffmpeg version.
                 node_id:
                   type: integer
                   format: int64
-                  description: Defaults to the first online node.
+                  description: Defaults to the server of the channel, or the first online one when there is no channel.
                 network:
                   $ref: '#/components/schemas/SourceNetwork'
       responses:
@@ -6441,6 +6447,169 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /nodes/ssh/check:
+    post:
+      operationId: checkSSHServer
+      tags:
+      - Nodes
+      summary: Check a server before the install
+      description: |-
+        Logs in with the confirmed host key and reads what the installer needs: system, CPU type, disk, viewer ports, whether another Bitstream runs there and whether the server reaches the panel. It also looks at the DNS records of `domains`. Nothing changes on the server or in DNS, and the login is not stored. API keys get `403 api_key_not_allowed`. Errors: `400 ssh_auth_failed`, `400 host_key_mismatch`, `400 ssh_unreachable`, `400 not_root`, `400 ssh_key_invalid`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SSHCheckRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SSHCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /node-setups:
+    get:
+      operationId: listNodeSetups
+      tags:
+      - Nodes
+      summary: Servers being added
+      description: |-
+        Servers added from the panel (`POST /nodes/ssh/install` with `server`) that do not take viewers yet, newest first.
+
+        Roles: `admin`. API key scopes: `nodes:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NodeSetup'
+                required:
+                - data
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /node-setups/{id}:
+    get:
+      operationId: getNodeSetup
+      tags:
+      - Nodes
+      summary: One server being added
+      description: |-
+        Poll every two seconds. `id` is the `join_token_id` of the install. It stays readable after the last step.
+
+        Roles: `admin`. API key scopes: `nodes:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:read
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeSetup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      operationId: closeNodeSetup
+      tags:
+      - Nodes
+      summary: Close a setup
+      description: |-
+        The panel stops working on this server. Nothing is removed: a server that joined stays in maintenance and its records stay. Error: `409 install_running`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          $ref: '#/components/responses/NoContent'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /node-setups/{id}/retry:
+    post:
+      operationId: retryNodeSetup
+      tags:
+      - Nodes
+      summary: Try the current step again
+      description: |-
+        Repeats only the step that stopped. Failed certificates are ordered again. The install step needs the login again: `409 setup_needs_login`, start a new install.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeSetup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /nodes/ssh/install:
     post:
       operationId: startSSHInstall
@@ -6451,6 +6620,8 @@ paths:
         Connects to the server over SSH, checks that its host key matches `host_key`, uploads the installer that ships with this control version (checked by SHA-256 on the server) and runs install.sh with the join token and its role. Runs in the background: poll `GET /nodes/ssh/install/{id}`.
 
         The SSH password, private key, passphrase and sudo password are used once in memory. They are never stored or logged. Users other than root run the installer with sudo (`sudo_password`, else the SSH password, else passwordless sudo). One install per host at a time.
+
+        With `server` instead of `join_token` the panel also does the rest: it makes the join key, creates the DNS records and certificates of `server.domains`, tests the server and only then sends viewers to it. Follow it with `GET /node-setups/{join_token_id}`.
 
         Needs a signed in user and a fresh check of their password (and TOTP or recovery code when two-step sign-in is on): API keys get `403 api_key_not_allowed`. Errors: `400 invalid_password`, `400 totp_invalid`, `409 join_token_invalid`, `409 install_running`, `409 install_bundle_missing`, `429 rate_limited`.
 
@@ -6732,6 +6903,141 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /nodes/{id}/ffmpeg/{version}:
+    delete:
+      operationId: removeNodeFFmpeg
+      tags:
+      - Nodes
+      summary: Remove an ffmpeg version from a server
+      description: |-
+        A version of `inventory.ffmpeg_install.versions`. Running channels are not touched. Follow `inventory.ffmpeg_install.job`. `409 ffmpeg_in_use` (chosen for the server or one of its channels), `409 ffmpeg_last`, and the errors of the install.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Requested.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /nodes/{id}/programs:
+    get:
+      operationId: getNodePrograms
+      tags:
+      - Nodes
+      summary: FFmpeg and Python versions of a server
+      description: |-
+        What is installed, what can be installed and what uses each one. It is what the server reported last.
+
+        Roles: `admin`. API key scopes: `nodes:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:read
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Programs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodePrograms'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /nodes/{id}/python:
+    post:
+      operationId: installNodePython
+      tags:
+      - Nodes
+      summary: Install a Python version on a server
+      description: |-
+        The server downloads the pinned build, checks it and keeps it in its own folder. The Python of the machine is not changed. A server that is off installs it when it comes back. Follow `GET /nodes/{id}/programs`. `409 node_too_old` or `409 node_is_proxy`.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: string
+                  examples:
+                  - '3.12'
+              required:
+              - version
+      responses:
+        '202':
+          description: Requested.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /nodes/{id}/python/{version}:
+    delete:
+      operationId: removeNodePython
+      tags:
+      - Nodes
+      summary: Remove a Python version from a server
+      description: |-
+        `409 python_in_use` when a plugin on this server needs it. The Python of the machine itself is never removed.
+
+        Roles: `admin`. API key scopes: `nodes:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - nodes:write
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: version
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Requested.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /nodes/{id}/domains:
     get:
       operationId: getNodeDomains
@@ -10045,6 +10351,366 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /notices:
+    get:
+      operationId: getNotices
+      tags:
+      - Notices
+      summary: Notice videos in use
+      description: |-
+        What a viewer sees instead of an error. Null is the built-in video. Roles: `admin`. API key scopes: `streams:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:read
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeChoices'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: updateNotices
+      tags:
+      - Notices
+      summary: Choose notice videos
+      description: |-
+        Only the reasons sent change. Null goes back to the built-in video. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoticeChoices'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeChoices'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notice-videos:
+    get:
+      operationId: listNoticeVideos
+      tags:
+      - Notices
+      summary: List notice videos
+      description: |-
+        Every stored video. The built-in ones are not listed. Roles: `admin`. API key scopes: `streams:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:read
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NoticeVideo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createNoticeVideo
+      tags:
+      - Notices
+      summary: Create a designed notice video
+      description: |-
+        The panel draws three PNG layers; a server animates and encodes them once. The answer comes before that: follow `status`. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoticeVideoDraw'
+      responses:
+        '201':
+          description: Stored, waiting for a server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeVideo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notice-videos/upload:
+    post:
+      operationId: uploadNoticeVideo
+      tags:
+      - Notices
+      summary: Upload a notice video
+      description: |-
+        An MP4 up to 50 MB and 60 seconds. A server converts it to 1280x720 H.264. Errors: `invalid_video`, `file_too_large`. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - name
+              - file
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Stored, waiting for a server.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeVideo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notice-videos/defaults/{reason}/file:
+    parameters:
+    - name: reason
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/NoticeReason'
+    get:
+      operationId: getDefaultNoticeVideo
+      tags:
+      - Notices
+      summary: Get a built-in notice video
+      description: |-
+        In the default language of the panel. Roles: `admin`. API key scopes: `streams:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:read
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: The MP4.
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notice-videos/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    put:
+      operationId: redrawNoticeVideo
+      tags:
+      - Notices
+      summary: Replace a designed notice video
+      description: |-
+        The version in use keeps playing until the new one is encoded. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NoticeVideoDraw'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeVideo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: renameNoticeVideo
+      tags:
+      - Notices
+      summary: Rename a notice video
+      description: |-
+         The name is only shown in the panel. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeVideo'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      operationId: deleteNoticeVideo
+      tags:
+      - Notices
+      summary: Delete a notice video
+      description: |-
+        Refused with `video_in_use` while the panel or a channel uses it; `details.used_by` has the `notices` of the panel and the number of `channels`. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Deleted.
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notice-videos/{id}/file:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      operationId: getNoticeVideoFile
+      tags:
+      - Notices
+      summary: Get the encoded notice video
+      description: |-
+        404 until a server has encoded it. Roles: `admin`. API key scopes: `streams:read`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - streams:read
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: The MP4.
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /notice-videos/{id}/retry:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      operationId: retryNoticeVideo
+      tags:
+      - Notices
+      summary: Encode a failed notice video again
+      description: |-
+        Only for `status` failed. Roles: `admin`. API key scopes: `settings:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - settings:write
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeVideo'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /branding:
     get:
       operationId: getBranding
@@ -10638,6 +11304,11 @@ paths:
                         account:
                           type: string
                           description: Id of the account that sees the zone. Empty for the main account.
+                        name_servers:
+                          type: array
+                          description: Name servers to set at the registrar while the status is not `active`.
+                          items:
+                            type: string
                 required:
                 - data
         '401':
@@ -12800,6 +13471,12 @@ paths:
                 enable:
                   type: boolean
                   default: false
+                node_ids:
+                  type: array
+                  description: Servers for the part that runs on servers (`has_servers`). Left out in an update, they stay as they are.
+                  items:
+                    type: integer
+                    format: int64
               required:
               - version
       responses:
@@ -13159,6 +13836,111 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /modules/{module_id}/call:
+    post:
+      operationId: callModule
+      tags:
+      - Modules
+      summary: Run a call of a plugin on its servers
+      description: |-
+        Runs one of `server_calls` on the servers of the plugin and waits for the answers. Without `node_id` it runs on every server of the plugin at the same time. The error of one server comes in its result, and the status is still `200`.
+
+        `409 module_off`, `409 not_on_server` or `409 no_servers_part`. The audit log keeps the name of the call, never `data`.
+
+        Roles: `admin`. API key scopes: `modules:call`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - modules:call
+      parameters:
+      - name: module_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModuleCall'
+      responses:
+        '200':
+          description: One result per server.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModuleCallResult'
+                required:
+                - results
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /modules/{module_id}/nodes:
+    put:
+      operationId: setModuleNodes
+      tags:
+      - Modules
+      summary: Choose the servers of a plugin
+      description: |-
+        For a plugin with a part that runs on servers (`has_servers`). Each server on the list gets the plugin from the panel, with its settings. A server that leaves the list loses the files and the data of the plugin there. `409 no_servers_part` for other plugins. Needs a signed in user: API keys get `403 api_key_not_allowed`.
+
+        Roles: `admin`. API key scopes: `modules:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - modules:write
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: module_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                node_ids:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+              required:
+              - node_ids
+      responses:
+        '200':
+          description: The plugin.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Module'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /modules/{module_id}/settings:
     parameters:
     - $ref: '#/components/parameters/ModuleId'
@@ -14188,6 +14970,9 @@ paths:
       summary: Log events
       description: 'Typed events of every view backed by log_events: client logs (client.*), stream errors (stream.*), on-demand (ondemand.*), panel
         errors (panel.error), system logs (system.log), detections (detect.*), AI (ai.*). Resellers see only client.* events of lines in their tree.
+        `client.vod_fail` is a movie or episode whose source failed a viewer: `code` is `http_<status>`, `slow` (no data for 5 seconds or more
+        and the viewer left), `timeout`, `refused`, `dns`, `ended` or `unavailable`; `data` has `status`, `wait_ms`, `bytes` and, for admins only,
+        `source` (the host).
         Sort: `at`. Range at most 93 days, default the last 24 hours.
 
 
@@ -15687,6 +16472,387 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /tools/vod-accounts:
+    get:
+      operationId: listVodPools
+      tags:
+      - Tools
+      summary: List the VOD sources with several logins
+      description: |-
+        The provider addresses with their logins in order, the connections of each one at the last check and the last 20 changes. Passwords are never returned.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VodPool'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createVodPool
+      tags:
+      - Tools
+      summary: Start using several logins for a VOD source
+      description: |-
+        `dns` is `http(s)://host[:port]`. From then on every movie and episode of that address opens with a login of the list. The stored titles do not change. Leave `password` out to use the one of the titles that already have this username. Defaults: 50 connections free, a check every minute.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dns:
+                  type: string
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                password:
+                  type: string
+                  maxLength: 255
+                reserve_mode:
+                  type: string
+                  enum: [count, percent]
+                reserve_value:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                  description: Connections (or percent of the limit, up to 100) to keep free on a login before viewers move to the next one.
+                check_minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 60
+              required: [dns, username]
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VodPool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tools/vod-accounts/sources:
+    get:
+      operationId: listVodSources
+      tags:
+      - Tools
+      summary: Provider addresses found in the catalog
+      description: |-
+        The addresses of the movies and episodes, with how many titles use each username. Most used first.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VodSource'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /tools/vod-accounts/{id}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    patch:
+      operationId: updateVodPool
+      tags:
+      - Tools
+      summary: Change the rule, the order or pause a VOD source
+      description: |-
+        Send only what changes. `order` lists every account id once; the first one gets the next viewers when it has room. `enabled: false` opens the titles with the login stored in them.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                reserve_mode:
+                  type: string
+                  enum: [count, percent]
+                reserve_value:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+                  description: Connections (or percent of the limit, up to 100) to keep free on a login before viewers move to the next one.
+                check_minutes:
+                  type: integer
+                  minimum: 1
+                  maximum: 60
+                order:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VodPool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteVodPool
+      tags:
+      - Tools
+      summary: Stop using several logins for a VOD source
+      description: |-
+        The titles open with the login stored in them again.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tools/vod-accounts/{id}/check:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    post:
+      operationId: checkVodPool
+      tags:
+      - Tools
+      summary: Check the connections of every login now
+      description: |-
+        Asks the provider and answers the new state.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VodPool'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /tools/vod-accounts/{id}/accounts:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    post:
+      operationId: addVodAccount
+      tags:
+      - Tools
+      summary: Add a login to a VOD source
+      description: |-
+        The panel tests the login and opens one movie of the catalog with it first. `400` codes: `vod_unreachable`, `vod_blocked` (the provider answers 403 to the address of this server), `vod_login_refused`, `vod_disabled`, `vod_expired`, `vod_title_refused`. `force: true` skips the movie test and saves the login untested when the provider does not answer or blocks this server.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                password:
+                  type: string
+                  maxLength: 255
+                force:
+                  type: boolean
+              required: [username, password]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VodPool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /tools/vod-accounts/{id}/accounts/{account}:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    - name: account
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    patch:
+      operationId: updateVodAccount
+      tags:
+      - Tools
+      summary: Pause a login or change its password
+      description: |-
+        A new password is tested before it is saved. Same `400` codes as adding one.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                password:
+                  type: string
+                  maxLength: 255
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VodPool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteVodAccount
+      tags:
+      - Tools
+      summary: Remove a login
+      description: |-
+        Who is watching with it is not cut.
+
+        Roles: `admin`. API key scopes: `tools:write`, `vod:write`.
+      x-roles:
+      - admin
+      x-required-scopes:
+      - tools:write
+      - vod:write
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VodPool'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /tools/quick/expired-lines:
     post:
       operationId: quickExpiredLines
@@ -15911,6 +17077,7 @@ components:
         system:read: Read license and system information.
         modules:read: List modules, their health and logs, and call module routes.
         modules:write: Install, enable, disable, configure and uninstall modules.
+        modules:call: Run the scripts of plugins on their servers. Sensitive.
         roles:read: Read staff roles.
         roles:write: Create, change and delete staff roles and assign them. Sensitive.
         roles:delegate: Give sensitive permissions to roles and staff. Sensitive.
@@ -16237,6 +17404,106 @@ components:
           schema:
             $ref: '#/components/schemas/Job'
   schemas:
+    VodSource:
+      type: object
+      required: [dns, titles, logins]
+      properties:
+        dns:
+          type: string
+        titles:
+          type: integer
+        logins:
+          type: array
+          items:
+            type: object
+            required: [username, titles]
+            properties:
+              username:
+                type: string
+              titles:
+                type: integer
+    VodAccount:
+      type: object
+      required: [id, username, enabled, error, active_cons, max_connections, opened, exp_date, checked_at]
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        enabled:
+          type: boolean
+        error:
+          type: string
+          description: Empty when the login works. `unreachable` is skipped only after 3 failed checks in a row.
+          enum: ['', unreachable, login_refused, disabled, expired]
+        active_cons:
+          type: integer
+          description: Connections in use at the last good check.
+        max_connections:
+          type: integer
+          description: Limit of the login. 0 is no limit.
+        opened:
+          type: integer
+          description: Titles the panel sent to this login since the last check.
+        exp_date:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        checked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    VodPool:
+      type: object
+      required: [id, dns, enabled, reserve_mode, reserve_value, check_minutes, checked_at, current_id, accounts, switches]
+      properties:
+        id:
+          type: integer
+          format: int64
+        dns:
+          type: string
+        enabled:
+          type: boolean
+        reserve_mode:
+          type: string
+          enum: [count, percent]
+        reserve_value:
+          type: integer
+        check_minutes:
+          type: integer
+        checked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        current_id:
+          type: integer
+          format: int64
+          description: Login that gets the next viewers. 0 before the first choice.
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/VodAccount'
+        switches:
+          type: array
+          items:
+            type: object
+            required: [at, from, to, reason]
+            properties:
+              at:
+                type: string
+                format: date-time
+              from:
+                type: string
+              to:
+                type: string
+              reason:
+                type: string
+                description: "`full`: the login reached the reserve. `back`: an earlier login has room again. `problem`: the login stopped working."
+                enum: [full, back, problem]
     LogLineRef:
       type: object
       properties:
@@ -19079,6 +20346,8 @@ components:
           type: boolean
         hot_standby:
           type: boolean
+        notices:
+          $ref: '#/components/schemas/NoticeChoices'
         hot_standby_schedule:
           type: array
           maxItems: 28
@@ -19689,6 +20958,18 @@ components:
           description: More panel hosts proxied by Cloudflare accounts the panel does not manage. Changed with `/domains/extra`, never with `PUT /domains`.
           items:
             $ref: '#/components/schemas/DomainsExtraHost'
+        kept_panel:
+          type: array
+          maxItems: 5
+          description: Earlier addresses of the panel. They keep their DNS and keep working. `PUT /domains` adds the old address by itself when it was in use. Leave the field out to keep the list, send it to remove one.
+          items:
+            type: string
+        kept_client:
+          type: array
+          maxItems: 5
+          description: Earlier addresses of the apps, like `kept_panel`.
+          items:
+            type: string
       required:
       - admin_panel
       - admin_api
@@ -19757,6 +21038,10 @@ components:
           type: array
           items:
             type: string
+        node_id:
+          type: integer
+          format: int64
+          description: The server, on the streaming codes.
       required:
       - code
       - hosts
@@ -19800,11 +21085,23 @@ components:
           description: http.spa_origins of the control config (read only).
           items:
             type: string
+        also_panel:
+          type: array
+          description: More addresses that open the panel. The same name in the other panel domains, then the earlier addresses.
+          items:
+            type: string
+        also_client:
+          type: array
+          description: More addresses that serve the apps.
+          items:
+            type: string
       required:
       - plan
       - nodes
       - warnings
       - spa_origins
+      - also_panel
+      - also_client
     DomainCheck:
       type: object
       properties:
@@ -21095,6 +22392,10 @@ components:
                 - node_near_clients
                 - node_near_bandwidth
                 - domain_failing
+                - vod_account_unreachable
+                - vod_account_login_refused
+                - vod_account_disabled
+                - vod_account_expired
                 examples:
                 - node_offline
               params:
@@ -21102,7 +22403,7 @@ components:
                 description: |-
                   Values for the translated text (name, count, nodes, lines). `domain_failing` carries name (the node),
                   domain and reason (`viewers`: many viewers could not reach the server through it; `check`: the
-                  periodic DNS and HTTPS check failed). The domain is left out for 30 minutes. `node_near_clients` and `node_near_bandwidth`
+                  periodic DNS and HTTPS check failed). The domain is left out for 30 minutes. `vod_account_*` carry name (the username) and dns. `node_near_clients` and `node_near_bandwidth`
                   carry name, the current value, max and pct: they fire at 80 % of the node's `max_clients` or of the upload
                   its capacity test measured (critical from 100 %). They only warn: nothing is refused.
                 additionalProperties:
@@ -22357,7 +23658,9 @@ components:
         join_token:
           type: string
           format: password
-          description: The join token from `POST /node-join-tokens`. Its role (node or proxy) is used.
+          description: The join token from `POST /node-join-tokens`. Its role (node or proxy) is used. Give this or server.
+        server:
+          $ref: '#/components/schemas/NewServer'
         domain:
           type: string
           description: Public domain of the new server (`--domain`).
@@ -22372,8 +23675,250 @@ components:
       - host
       - user
       - host_key
-      - join_token
       - password
+    NewServer:
+      type: object
+      description: A server the panel adds from start to finish.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        domains:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+          description: Public names of the server, the main one first. No wildcards.
+        role:
+          type: string
+          enum:
+          - node
+          - proxy
+          default: node
+        proxy_backends:
+          type: array
+          description: Required with role proxy. The nodes the new proxy fronts.
+          items:
+            type: integer
+            format: int64
+        proxied:
+          type: boolean
+          default: true
+          description: Create the Cloudflare records with the orange cloud, which hides the IP of the server. Ignored for domains outside the Cloudflare of the panel.
+      required:
+      - name
+    SSHCheckRequest:
+      type: object
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+          format: int32
+          default: 22
+        user:
+          type: string
+        ssh_password:
+          type: string
+          format: password
+          description: SSH password. Give this or private_key. Used once, never stored.
+        private_key:
+          type: string
+          format: password
+          maxLength: 16384
+        passphrase:
+          type: string
+          format: password
+        sudo_password:
+          type: string
+          format: password
+        host_key:
+          type: string
+          description: The fingerprint from `POST /nodes/ssh/host-key` that the admin confirmed.
+        domains:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        role:
+          type: string
+          enum:
+          - node
+          - proxy
+          default: node
+      required:
+      - host
+      - user
+      - host_key
+    SSHCheckResult:
+      type: object
+      properties:
+        ready:
+          type: boolean
+          description: No check failed.
+        os:
+          type: string
+        cores:
+          type: integer
+        mem_bytes:
+          type: integer
+          format: int64
+        disk_free_bytes:
+          type: integer
+          format: int64
+        checks:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                enum:
+                - installer
+                - login
+                - os
+                - arch
+                - disk
+                - machine
+                - ports
+                - panel
+                - dns
+              status:
+                type: string
+                enum:
+                - ok
+                - warn
+                - fail
+              detail:
+                type: string
+            required:
+            - id
+            - status
+            - detail
+        domains:
+          type: array
+          items:
+            type: object
+            properties:
+              domain:
+                type: string
+              state:
+                type: string
+                description: free has no record yet, ok points to this server already, manual is outside the Cloudflare domains of the panel, conflict points somewhere else.
+                enum:
+                - free
+                - ok
+                - manual
+                - conflict
+                - error
+              detail:
+                type: string
+            required:
+            - domain
+            - state
+            - detail
+      required:
+      - ready
+      - os
+      - cores
+      - mem_bytes
+      - disk_free_bytes
+      - checks
+      - domains
+    NodeSetup:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        job_id:
+          type: string
+          description: The install, for `GET /nodes/ssh/install/{id}`. Its log is kept for 2 hours.
+        name:
+          type: string
+        host:
+          type: string
+        role:
+          type: string
+          enum:
+          - node
+          - proxy
+        node_id:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        step:
+          type: string
+          enum:
+          - install
+          - join
+          - dns
+          - certs
+          - check
+          - done
+        failed:
+          type: string
+          description: 'Empty while it moves. Else why the step stopped: a code of the SSH install, join_timeout, dns_conflict, dns_failed, certificate_failed or check_failed.'
+        error:
+          type: string
+          description: Detail in English.
+        ips:
+          type: array
+          description: Where the names must point.
+          items:
+            type: string
+        domains:
+          type: array
+          items:
+            type: object
+            properties:
+              domain:
+                type: string
+              dns:
+                type: string
+                description: manual waits for a record made by hand.
+                enum:
+                - waiting
+                - ok
+                - manual
+                - conflict
+                - error
+              dns_detail:
+                type: string
+              certificate:
+                type: string
+                enum:
+                - waiting
+                - issuing
+                - valid
+                - failed
+                - manual
+              certificate_error:
+                type: string
+            required:
+            - domain
+            - dns
+            - dns_detail
+            - certificate
+            - certificate_error
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - job_id
+      - name
+      - host
+      - role
+      - node_id
+      - step
+      - failed
+      - error
+      - ips
+      - domains
+      - created_at
     SSHInstallJob:
       type: object
       properties:
@@ -24779,9 +26324,12 @@ components:
                 type: string
               examples:
               - ['4.4', '6.1', '7.1']
+            can_remove:
+              type: boolean
+              description: The installer of this server can remove versions too.
             job:
               type: object
-              description: The last install.
+              description: The last install or removal.
               properties:
                 version:
                   type: string
@@ -26648,14 +28196,25 @@ components:
           description: Source is HTTP MPEG-TS, so llod mode can be used.
           examples:
           - true
+        input_args:
+          type: array
+          description: Input options the source only opened with (HLS segments with unusual names). The channel needs them in
+            `ffmpeg_input_args`.
+          items:
+            type: string
+          examples:
+          - - -allowed_extensions
+            - ALL
+            - -extension_picky
+            - '0'
         qualities:
           type: array
-          description: DASH sources only. Video qualities (representations) of the manifest, in manifest order.
+          description: DASH and HLS sources with several qualities. In the order of the manifest or master playlist.
           items:
             $ref: '#/components/schemas/DashQuality'
         audio_tracks:
           type: array
-          description: DASH sources only. Audio tracks of the manifest, in manifest order.
+          description: DASH and HLS sources. Audio tracks of the manifest or master playlist, in its order.
           items:
             $ref: '#/components/schemas/DashTrack'
         subtitle_tracks:
@@ -26667,13 +28226,21 @@ components:
           type: string
           examples:
           - ''
+        node_id:
+          type: integer
+          format: int64
+          description: Server that ran the test. Absent when no server ran it.
+        node_name:
+          type: string
+          description: Name of that server.
         error_code:
           type: string
-          description: Why the probe failed, for a translated message. `error` keeps the technical detail. encrypted_source means the
+          description: Why the probe failed, for a translated message. node_offline means the servers of the channel are off; the source is never tested on another one. `error` keeps the technical detail. encrypted_source means the
             DASH manifest has ContentProtection (DRM); encrypted sources are never decrypted and are not supported.
           enum:
           - no_source
           - no_node_online
+          - node_offline
           - probe_failed
           - encrypted_source
           examples:
@@ -28602,6 +30169,143 @@ components:
           type: boolean
           default: false
           description: Turn the copy on right away.
+    NoticeReason:
+      type: string
+      enum:
+      - banned
+      - expired
+      - limit
+      - offline
+      description: "`banned`: the account is banned. `expired`: its time is over. `limit`: another device took the connection, or none is free. `offline`: every source of the channel failed."
+    NoticeChoice:
+      type:
+      - object
+      - 'null'
+      properties:
+        'off':
+          type: boolean
+          description: Show the plain error instead of a video.
+        video_id:
+          type: integer
+          format: int64
+          minimum: 0
+          description: A stored video. 0 or left out is the built-in one.
+    NoticeChoices:
+      type: object
+      description: One choice per reason. In a channel, a reason left out follows the panel.
+      properties:
+        banned:
+          $ref: '#/components/schemas/NoticeChoice'
+        expired:
+          $ref: '#/components/schemas/NoticeChoice'
+        limit:
+          $ref: '#/components/schemas/NoticeChoice'
+        offline:
+          $ref: '#/components/schemas/NoticeChoice'
+    NoticeDesign:
+      type: object
+      required:
+      - motion
+      - duration_s
+      properties:
+        motion:
+          type: string
+          enum:
+          - waves
+          - glow
+          - particles
+          - stripes
+        duration_s:
+          type: integer
+          minimum: 5
+          maximum: 15
+    NoticeVideoDraw:
+      type: object
+      required:
+      - name
+      - design
+      - back
+      - motion
+      - front
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        design:
+          type: string
+          description: "`NoticeDesign` as JSON."
+        fields:
+          type: string
+          description: JSON object with what the editor needs to open the video again, up to 1 MB. Returned as sent.
+        back:
+          type: string
+          format: binary
+          description: PNG 1280x720.
+        motion:
+          type: string
+          format: binary
+          description: "PNG of the layer that moves: waves 2560x720, particles 1280x1440, stripes 2560x1440, glow 1440x860. It repeats once along each axis it moves on."
+        front:
+          type: string
+          format: binary
+          description: PNG 1280x720 with the text and the logo.
+    NoticeVideo:
+      type: object
+      required:
+      - id
+      - name
+      - kind
+      - status
+      - error
+      - playable
+      - sha256
+      - duration_ms
+      - bytes
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - design
+          - upload
+        design:
+          $ref: '#/components/schemas/NoticeDesign'
+        fields:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum:
+          - pending
+          - working
+          - ready
+          - failed
+        error:
+          type: string
+          description: "Why it failed: `too_long`, `invalid_video`, `node_lost` (the server stopped answering), `encode_failed`."
+        playable:
+          type: boolean
+          description: An encoded version exists. While a new one is encoded it is the older one.
+        sha256:
+          type: string
+        duration_ms:
+          type: integer
+        bytes:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     Stream:
       type: object
       description: A live channel, radio station or created channel. The kind is fixed by the endpoint that created it.
@@ -28826,6 +30530,8 @@ components:
             it late by streaming.warm_backup_delay_seconds (default 8), so a switch lands before they run out of picture. Default false.
           examples:
           - false
+        notices:
+          $ref: '#/components/schemas/NoticeChoices'
         hot_standby_schedule:
           type: array
           maxItems: 28
@@ -29162,6 +30868,8 @@ components:
             it late by streaming.warm_backup_delay_seconds (default 8), so a switch lands before they run out of picture. Default false.
           examples:
           - false
+        notices:
+          $ref: '#/components/schemas/NoticeChoices'
         hot_standby_schedule:
           type: array
           maxItems: 28
@@ -29538,7 +31246,7 @@ components:
           - https://cloudflare-dns.com/dns-query
     DashQuality:
       type: object
-      description: One video quality (representation) of a DASH source.
+      description: One video quality of a DASH or HLS source.
       properties:
         id:
           type: string
@@ -29571,7 +31279,7 @@ components:
       - id
     DashTrack:
       type: object
-      description: One audio or subtitle track (representation) of a DASH source.
+      description: One audio or subtitle track of a DASH or HLS source.
       properties:
         id:
           type: string
@@ -29645,28 +31353,28 @@ components:
           default: true
         variant:
           type: string
-          description: DASH sources only. Representation id (quality) to pull, from the probe `qualities`. Empty pulls the best
+          description: DASH and HLS sources. Id of the quality to pull, from the probe `qualities`. Empty pulls the best
             quality.
           examples:
           - ''
           maxLength: 128
         qualities:
           type: array
-          description: DASH sources only. The qualities the last test found, kept to show them and the chosen one. Send what the
+          description: DASH and HLS sources. The qualities the last test found, kept to show them and the chosen one. Send what the
             probe returned; the node only uses `variant`.
           maxItems: 50
           items:
             $ref: '#/components/schemas/DashQuality'
         audio_variant:
           type: string
-          description: DASH sources only. Id of the audio track to play, from the probe `audio_tracks`. Empty, or an id the source
-            no longer has, plays the first audio track. `none` plays the source without sound (ignored on a radio).
+          description: DASH and HLS sources. Id of the audio track to play, from the probe `audio_tracks`. Empty, or an id the source
+            no longer has, plays the first audio track of a DASH source and every audio of an HLS source. `none` plays the source without sound (ignored on a radio).
           examples:
           - ''
           maxLength: 128
         audio_tracks:
           type: array
-          description: DASH sources only. The audio tracks the last test found, kept to show them and the chosen one. Send what the
+          description: DASH and HLS sources. The audio tracks the last test found, kept to show them and the chosen one. Send what the
             probe returned; the node only uses `audio_variant`.
           maxItems: 50
           items:
@@ -29891,6 +31599,8 @@ components:
             it late by streaming.warm_backup_delay_seconds (default 8), so a switch lands before they run out of picture. Default false.
           examples:
           - false
+        notices:
+          $ref: '#/components/schemas/NoticeChoices'
         hot_standby_schedule:
           type: array
           maxItems: 28
@@ -31082,6 +32792,17 @@ components:
           type: boolean
         has_ui:
           type: boolean
+        has_servers:
+          type: boolean
+          description: A part of it runs on the servers an admin chooses.
+        server_calls:
+          type: array
+          description: What `POST /modules/{module_id}/call` can run on its servers.
+          items:
+            type: string
+        requires_python:
+          type: string
+          description: Python version it needs (`3.12`). Empty when it needs none.
         settings_schema:
           type: object
           additionalProperties: true
@@ -31114,6 +32835,9 @@ components:
             - version
       required:
       - python_packages
+      - has_servers
+      - server_calls
+      - requires_python
       - id
       - name
       - version
@@ -31156,6 +32880,11 @@ components:
           python_packages_installed:
             type: boolean
             description: The libraries of `python_packages` are installed on this panel machine. False when it declares none, or when installing them failed (`last_error` says why). Turning the plugin on tries again.
+          nodes:
+            type: array
+            description: Servers it was put on. Always empty without `has_servers`.
+            items:
+              $ref: '#/components/schemas/ModuleNode'
           settings:
             type: object
             additionalProperties: true
@@ -31170,9 +32899,123 @@ components:
         - state
         - disabled_reason
         - last_error
+        - nodes
         - settings
         - installed_at
         - updated_at
+    ModuleNode:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        state:
+          type: string
+          enum: [ready, installing, 'off', error, offline, node_too_old]
+          description: '`off`: installed, and the plugin is turned off. `node_too_old`: update bs-node on that server.'
+        error:
+          type: string
+      required:
+      - id
+      - name
+      - state
+      - error
+    ModuleCall:
+      type: object
+      properties:
+        node_id:
+          type: integer
+          format: int64
+          description: One server. Left out, every server of the plugin.
+        call:
+          type: string
+          description: One of `server_calls`.
+        data:
+          description: Any JSON up to 1 MiB, given to the plugin as it is. The Python example reads `args`, the parameters in order.
+          examples:
+          - args: ['news', '1080']
+        timeout_ms:
+          type: integer
+          minimum: 1000
+          maximum: 25000
+          default: 25000
+      required:
+      - call
+    ModuleCallResult:
+      type: object
+      properties:
+        node_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        ok:
+          type: boolean
+        data:
+          description: The answer of the plugin, up to 4 MiB. `null` when `ok` is false.
+        error:
+          type: string
+        ms:
+          type: integer
+          format: int64
+          description: How long it took.
+      required: [node_id, name, ok, data, error, ms]
+    NodePrograms:
+      type: object
+      properties:
+        supported:
+          type: boolean
+          description: The bs-node of this server can have Python versions and plugins.
+        ffmpeg:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                type: string
+              full:
+                type: string
+              default:
+                type: boolean
+                description: Chosen for the whole server.
+              channels:
+                type: integer
+                description: Channels of this server that chose it.
+            required: [version, full, default, channels]
+        python:
+          type: array
+          description: Every version that can be installed.
+          items:
+            type: object
+            properties:
+              version:
+                type: string
+                examples:
+                - '3.12'
+              full:
+                type: string
+                examples:
+                - 3.12.16
+              system:
+                type: boolean
+                description: It is the Python of the machine. It cannot be removed from here.
+              state:
+                type: string
+                enum: [missing, installing, ready, error]
+              error:
+                type: string
+              chosen:
+                type: boolean
+                description: An admin installed it. False when it is there only for a plugin.
+              plugins:
+                type: array
+                description: Plugins of this server that need it.
+                items:
+                  type: string
+            required: [version, state, chosen, plugins]
+      required: [supported, ffmpeg, python]
     ModuleReview:
       allOf:
       - $ref: '#/components/schemas/ModuleManifestInfo'
