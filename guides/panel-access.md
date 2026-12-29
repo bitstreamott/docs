@@ -116,3 +116,28 @@ The same page lists the streaming servers (nodes). For each one that is online:
 - **Reboot:** the machine of that node restarts. Type `REBOOT` to confirm.
 
 On the node, `bs-node` never gets root. It writes a request file, and a small root helper (`bs-node-power.service`) reboots only when the request is less than 2 minutes old. Nodes installed before v0.1.1 need the installer again to get this helper.
+
+## Lost admin password
+
+On the panel server, as root:
+
+```bash
+bs-access password              # the only admin of the panel
+bs-access password maria        # when there is more than one admin
+bs-access password maria 2fa-off  # the authenticator was lost too
+```
+
+It shows a temporary password. Sign in with it and the panel asks for a new one. Open sessions of that admin end. Clients, channels and viewers are not affected. The change is kept in the audit log.
+
+If `bs-access` answers with its help text, the installation is older than this command. From v0.5.0 on, paste this as root. It resets the first admin:
+
+```bash
+DB=$(sed -n 's/^BS_DATABASE_URL=.*port=\([0-9]*\).*/\1/p' /opt/bitstream/etc/control.env | tail -1)
+P=$(openssl rand -hex 8); H=$(printf '%s' "$P" | openssl passwd -6 -stdin)
+q() { (cd /tmp && runuser -u postgres -- psql -p "${DB:-5432}" -d bitstream -qtA -v ON_ERROR_STOP=1 -c "$1"); }
+U=$(q "SELECT id FROM users WHERE role='admin' AND enabled ORDER BY id LIMIT 1")
+q "UPDATE users SET password_hash='$H', password_change_required=true WHERE id=$U; UPDATE refresh_tokens SET revoked_at=now() WHERE user_id=$U AND revoked_at IS NULL" &&
+echo "User: $(q "SELECT username FROM users WHERE id=$U")   Temporary password: $P"
+```
+
+After many wrong passwords the panel refuses that username for 15 minutes, even with the right one. Wait and try again. Resellers ask an admin for a new password.
