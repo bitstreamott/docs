@@ -75,7 +75,7 @@ Filters need no permission of their own, and most events need the read permissio
 | `lock`, `unlock` | A named lock shared by every process of the module. |
 | `panel` | The panel timezone, its version and whether a list import is running. |
 | `catalog.*` | Keep channels, movies and series in the panel. Needs the permission `catalog:sync`. See the [module contract](https://github.com/bitstreamott/spec/blob/main/modules/README.md). |
-| `log` (notification) | A line in the module log. |
+| `log` (notification) | A line in the module log, or in the log of a channel. See [Write in the log of a channel](#write-in-the-log-of-a-channel). |
 
 ### Files
 
@@ -325,6 +325,24 @@ A plugin sees and restarts channels with the `api` callback. The manifest declar
 - `"ffmpeg_only": true` changes only the ffmpeg process, and viewers are not cut. The server needs bs-node 0.7.0.
 - With `"watched": false`, the panel checks again when the turn of the channel comes. If somebody started to watch, it does not restart.
 - A stopped channel stays stopped.
+
+### Write in the log of a channel
+
+The channel page shows **Recent logs**. A plugin writes there with `log` and the id of the channel in `stream_id`:
+
+```json
+{"jsonrpc":"2.0","method":"log","params":{"level":"info","msg":"New link received","stream_id":101}}
+```
+
+The line appears with the name of the plugin: `My plugin: New link received`.
+
+- The manifest needs the permission `streams:write`.
+- `level` is `debug`, `info`, `warn` or `error`.
+- It works in the backend and in the part that runs on servers. On a server, the channel must be one of that server.
+- Up to 10 lines per second for each plugin. The log keeps the last 500 lines of the channel, for 24 hours.
+- A line that cannot go to the channel goes to the module log. On a server, it goes to the log of bs-node.
+- Do not write passwords or full source URLs: staff who can see the channel read this log.
+- It needs Bitstream 0.7.0. An older panel or server ignores `stream_id`.
 
 ## Notices
 
