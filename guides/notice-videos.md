@@ -13,7 +13,7 @@ Open **Settings > Notice videos**. Only admins can create and choose videos.
 | Connection limit | The device that was disconnected because another one opened the account, or a new device that was refused because no screen is free |
 | Channel off the air | Everyone on a channel whose sources all failed |
 
-The video repeats and does not count as a connection. A banned, expired or disconnected viewer sees it for up to 10 minutes, on up to 3 devices per account. On a channel off the air it stays until a source works again, then the channel comes back without opening it again.
+The video repeats and does not count as a connection. A banned, expired or disconnected viewer sees it for up to 10 minutes, on up to 3 devices per account. When you unban, enable or renew the account, the notice ends at once and the app opens the channel again. On a channel off the air it stays until a source works again, then the channel comes back without opening it again.
 
 Movies, episodes, radio stations, DASH and accounts marked as restreamers do not get notice videos. Catch-up recordings do not keep them.
 
