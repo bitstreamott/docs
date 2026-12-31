@@ -24,7 +24,7 @@ Every file other than `module.json` and `signature` must be listed in `files` wi
 | `version` | string | `x.y.z`. Installing a higher version upgrades. A lower one is refused. |
 | `bitstream` | string | Supported Bitstream versions: `>=1.0.0 <2.0.0`, `^1.0.0`, `~1.2.0` or `*`. |
 | `author`, `description`, `license` | string | Shown on the review screen. Description up to 500 characters. |
-| `permissions` | string[] | Admin API scopes the module may use, plus `client_routes`, `catalog:sync`, `servers:choose` (choose the servers it runs on) and `servers:channels` (control the channels of its servers). |
+| `permissions` | string[] | Admin API scopes the module may use, plus `client_routes`, `catalog:sync`, `servers:choose` (choose the servers it runs on), `servers:channels` (control the channels of its servers) and `servers:panel` (use the storage and the screen from its servers). |
 | `backend.exec` | object | `"linux/amd64": "backend/linux-amd64/hello"`. Keys are Go `GOOS/GOARCH`. |
 | `servers` | object | `{exec, filters, calls}`: a part that runs on the servers the admin chooses. See [Part that runs on servers](#part-that-runs-on-servers). Needs Bitstream 0.7.0. |
 | `requires.python` | string | Python version the plugin needs: `3.11`, `3.12`, `3.13` or `3.14`. See [Python](#python). Needs Bitstream 0.7.0. |
@@ -68,7 +68,8 @@ Filters need no permission of their own, and most events need the read permissio
 | From module | Does |
 |---|---|
 | `api` | Admin API call as the module's key. Path relative to `/api/v1`. |
-| `kv.get`, `kv.set`, `kv.delete`, `kv.list` | The module's own storage. |
+| `kv.get`, `kv.set`, `kv.delete`, `kv.list` | The module's own storage. See [Storage](#storage-kv). |
+| `screen.send` | A message to the open screens of the module. See [Use the panel from the server](#use-the-panel-from-the-server). |
 | `secret.get`, `secret.set`, `secret.delete` | Text up to 256 KiB, encrypted in the panel database. Use it for passwords. |
 | `cron.set`, `cron.list`, `cron.delete` | Schedules made while the module runs. See [Schedules made by the plugin](#schedules-made-by-the-plugin). |
 | `notice.set`, `notice.clear` | A notice in the bell and on the Alerts page. See [Notices](#notices). |
@@ -149,11 +150,11 @@ A channel runs on a server. When the work must be done there, with the address a
 }
 ```
 
-- It needs `filters`, `calls` or the permission `servers:channels`. Only `stream.url` can run on servers for now. It must also be in `hooks.filters`.
+- It needs `filters`, `calls` or one of the permissions `servers:channels` and `servers:panel`. Only `stream.url` can run on servers for now. It must also be in `hooks.filters`.
 - With more than one server, the admin chooses the servers in the install screen, also in the update that brings this part. To change them later, open the plugin menu and click **Servers**. The card of the plugin shows the state on each one.
 - Each server gets the package from the panel, checks its signature, and installs the Python and the libraries of `requires`.
 - A server outside the list does not run the plugin, and the panel does not run it in its place. The channel goes to its next source, and the channel page shows a warning.
-- The program gets `init`, with `settings` and `node_id`, `filter` and `call`. It can send `log` and, with a permission, `channel.*`. Calls such as `api`, `kv.*` and `secret.*` work only in the backend, on the panel.
+- The program gets `init`, with `settings` and `node_id`, `filter` and `call`. It can send `log` and, with a permission, `channel.*`, `kv.*` and `screen.send`. Calls such as `api` and `secret.*` work only in the backend, on the panel.
 - The settings of the plugin go to the chosen servers, passwords included.
 - `BS_DATA_DIR` is a folder on that server. It is deleted when the server leaves the list.
 - The program reads only its own package, its Python, the system folders and `/opt/bitstream/ffmpeg` (for example `/opt/bitstream/ffmpeg/8.1/bin/ffprobe`). It writes only in `BS_DATA_DIR` and in the temporary folder. What it starts has the same limits.
@@ -229,6 +230,27 @@ An event that is not answered is not sent again. After a start, ask `channel.lis
 `init` also brings `ffmpeg` and `ffprobe`, the paths of the default build of the server. The program can run them with any option and offer the result to a channel on an address such as `http://127.0.0.1:9000/7.ts`.
 
 During a gradual update of bs-node, the new version starts with a copy of `BS_DATA_DIR` (up to 1 GiB for each plugin) and of the sources, taken when the update starts. The old version keeps running the plugin until its last viewer leaves, so for a while there are two copies of the program, each with its own channels.
+
+### Use the panel from the server
+
+From Bitstream 0.9.0, on the panel and on the server. With the permission `servers:panel`, shown at install, the program on the server uses the storage of the plugin in the panel and sends messages to its screen. The backend is not in the way, and a plugin without a backend can do it too.
+
+| Call | Does |
+|---|---|
+| `kv.get`, `kv.set`, `kv.delete`, `kv.list` | The same storage as the backend, with the same limits. |
+| `screen.send` | `{"data": <JSON>}`: a message to the open screens of the plugin, which get it with `sdk.servers.onMessage` within about 2 seconds. |
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"screen.send","params":{"data":{"stream_id":7,"progress":50}}}
+{"jsonrpc":"2.0","id":2,"result":{}}
+```
+
+- All the servers share the storage, and the last write stays. Put `node_id` of `init` in the key of what belongs to one server.
+- When the panel is away the call fails with the code `-32001`: try again later. What the program needs to go on working belongs in `BS_DATA_DIR`.
+- Up to 3000 calls a minute on each server, 32 at the same time.
+- A message has up to 64 KiB. The panel keeps the last 200 for 10 minutes, and a screen gets only what comes after it opens. Keep in `kv` what must not be lost.
+- The backend can also use `screen.send`.
+- Calls need Linux 5.13 or newer on the server, which isolates the program.
 
 ### A new URL for a source
 
@@ -412,7 +434,18 @@ A plugin tells the admins about something with a notice. It shows in the bell of
 |---|---|
 | Key | up to 200 characters |
 | Value | any JSON, up to 4 MiB |
-| Keys per module | 10 000 |
+| Keys per module | 100 000 (10 000 before Bitstream 0.9.0) |
+
+`kv.list` gives the keys in order, up to 1000 at a time. From Bitstream 0.9.0, it can be read in pages:
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"kv.list","params":{"prefix":"notes:","limit":100}}
+{"jsonrpc":"2.0","id":3,"result":{"items":[{"key":"notes:1","value":"..."}],"next":"notes:1"}}
+```
+
+- `next` is empty on the last page. Otherwise send it as `after`, with the same `prefix`, to get the next page.
+- With `limit` (1 to 1000), or from a server, a page also ends near 8 MiB, so it can have fewer items than `limit`.
+- `"keys_only": true` leaves the values out.
 
 Data stays on upgrade. On uninstall the admin chooses to keep it or delete it. Modules cannot run SQL: a module with the control's database access could read every table.
 
@@ -460,6 +493,9 @@ The `sdk` object:
 | `t(key, params)` | Your `i18n` strings (`mod.<id>.<key>`). |
 | `api.get/post/put/patch/delete(path, ...)` | Your routes, `/api/v1/modules/<id>/api/<path>`. |
 | `api.admin.get(path, query)` | Read-only admin API calls allowed by your `*:read` permissions. |
+| `servers.list()` | The servers of the module, with `id`, `name`, `state` and `error`. Needs Bitstream 0.9.0, as the next two. |
+| `servers.call(name, data, {node?, timeoutMs?})` | Runs one of `servers.calls` on a server, or on all of them, and returns one result per server. Up to 25 s. |
+| `servers.onMessage(fn)` | Calls `fn` with each message sent with `screen.send`: `node_id`, `at` and `data`. Ends with the component that asked, or with the function it returns. |
 | `ui` | Panel components: Badge, Button, Checkbox, EmptyState, Input, PageHeader, Progress, Select, Sheet, Skeleton, Switch and their parts. |
 | `confirm`, `toast`, `useFormat` | The panel confirm dialog, short messages, and numbers and dates in the panel language. |
 
