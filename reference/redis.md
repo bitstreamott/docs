@@ -23,7 +23,7 @@ Owned by `internal/control/slots`. Changed only through Lua scripts. Scores alwa
 |---|---|---|
 | `bs:conns` | sorted set | Every live session id, scored by its expiry. A sweeper removes expired ones every 5 seconds. |
 | `bs:sess:{sid}` | hash | One session: line, node, account, IP, content, state (`pending` or `active`), kind, format, start, user agent, country, ASN, bytes. |
-| `bs:line:{lid}:conns` | sorted set | Sessions of one line, scored by expiry. Used for `max_connections`. |
+| `bs:line:{lid}:conns` | sorted set | Sessions of one line, scored by expiry. Used for `max_connections`. The sessions of a linked line are in the set of the line that counts them. |
 | `bs:node:{id}:conns` | sorted set | Sessions on one node, used to pick the least loaded node. |
 | `bs:acct:{id}:conns` | sorted set | VOD sessions using one provider source account. |
 | `bs:dedup:{lid}:{ip}:{st}` | string | Session to reuse for the same line, IP and content (seeks, reconnects, app probes). |

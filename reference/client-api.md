@@ -136,6 +136,7 @@ The node can answer with an error too. An HLS or VOD session is bound to the fir
 - Each line has `max_connections`. A slot is `pending` from the redirect until the node says the viewer arrived (15 seconds at most), then `active` while the node sends heartbeats.
 - The same line, IP and content reuse the same slot. VOD seeks, reconnects and app probes do not use extra slots.
 - When all slots are taken, the line's policy decides. `kick_oldest` (default) lets the new viewer in and closes the oldest slot, preferring one from the same IP, so channel zapping works. `reject` answers `429`.
+- A line can count its connections in another line of the same owner (`connections_line_id` in the admin API, **Count connections in** in the panel). Both then share the `max_connections` and the policy of that line, and `player_api.php` shows its numbers on both logins.
 
 ## Not served in this version
 
